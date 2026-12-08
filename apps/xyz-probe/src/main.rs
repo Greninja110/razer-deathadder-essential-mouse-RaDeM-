@@ -140,6 +140,17 @@ fn main() {
         txn_default: txn,
         txn_firmware: 0xFF,
     };
+    if args.iter().any(|a| a == "--scan-leds") {
+        println!("\n== LED id scan (GetBrightness, read-only) ==");
+        for led in 0x00u8..=0x1F {
+            match exchange(&mut t, Command::GetBrightness { led: Led(led) }, &p) {
+                Ok(r) => println!("OK   led={led:02X} args={}", hex(r.args())),
+                Err(ProtoError::Failure) | Err(ProtoError::NotSupported) => {}
+                Err(e) => println!("ERR  led={led:02X}: {e}"),
+            }
+        }
+        return;
+    }
     if let Some(v) = set_brightness {
         let fx = exchange(
             &mut t,
