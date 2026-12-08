@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/*", "apps/xyz-probe", "xtask"]
+members = ["crates/*", "apps/xyz-probe"]
 
 [workspace.package]
 version = "0.1.0"
@@ -12,8 +12,6 @@ rust-version = "1.85"
 xyz-brand = { path = "crates/xyz-brand" }
 xyz-proto = { path = "crates/xyz-proto" }
 serde = { version = "1", features = ["derive"] }
-serde_json = "1"
 thiserror = "2"
-anyhow = "1"
 toml = "0.8"
 hidapi = { version = "2", default-features = false, features = ["windows-native"] }

@@ -1,0 +1,15 @@
+[package]
+name = "xyz-proto"
+description = "Razer HID protocol: report codec, device definitions, transports"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[features]
+default = ["hid"]
+hid = ["dep:hidapi"]
+
+[dependencies]
+thiserror = { workspace = true }
+hidapi = { workspace = true, optional = true }

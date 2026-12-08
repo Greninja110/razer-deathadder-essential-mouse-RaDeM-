@@ -18,7 +18,10 @@ fn main() {
     let text = fs::read_to_string(&brand_path).expect("brand.toml not found at repo root");
     let b: Brand = toml::from_str(&text).expect("brand.toml is invalid");
     assert!(
-        !b.slug.is_empty() && b.slug.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_'),
+        !b.slug.is_empty()
+            && b.slug
+                .chars()
+                .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_'),
         "brand.toml: slug must be ASCII letters, digits, '-' or '_'"
     );
     let out = PathBuf::from(env::var("OUT_DIR").unwrap()).join("brand.rs");

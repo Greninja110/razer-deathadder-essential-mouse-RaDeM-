@@ -1,0 +1,23 @@
+{
+  "id": "deathadder-essential-2021",
+  "name": "DeathAdder Essential (2021)",
+  "vid": "0x1532",
+  "pid": "0x0098",
+  "status": "tested",
+  "dpi": { "min": 100, "max": 6400, "step": 1 },
+  "pollingRates": [125, 500, 1000],
+  "lighting": {
+    "zones": [{ "id": "logo", "led": "0x04" }],
+    "effects": ["static", "breathing", "off"],
+    "color": "fixed"
+  },
+  "buttons": ["left", "right", "middle", "wheelUp", "wheelDown", "back", "forward"],
+  "protocol": {
+    "interface": 0,
+    "usagePage": "0x0001",
+    "usage": "0x0002",
+    "txn": { "default": "0x3F", "firmware": "0xFF" }
+  },
+  "image": "deathadder",
+  "notes": "Verified with xyz-probe on 2026-12-08 (firmware v1.0, plain Windows HID drivers). Any txn id (3F/1F/FF) is accepted; scroll LED absent (GetBrightness 0x01 -> failure). DPI accepts any value 100-6400."
+}
