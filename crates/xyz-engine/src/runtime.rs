@@ -7,6 +7,7 @@ use std::thread::JoinHandle;
 
 type Job = Box<dyn FnOnce(&mut Engine) + Send>;
 type Subscriber = Box<dyn Fn(&Event) + Send>;
+type RemapSink = Box<dyn Fn(crate::input::RemapView) + Send>;
 
 enum Msg {
     Job(Job),
@@ -18,6 +19,7 @@ enum Msg {
 pub struct EngineHandle {
     tx: Sender<Msg>,
     subscribers: Arc<Mutex<Vec<Subscriber>>>,
+    remap: Arc<Mutex<Option<RemapSink>>>,
 }
 
 #[derive(Debug, thiserror::Error)]
@@ -66,6 +68,13 @@ impl EngineHandle {
             .push(Box::new(f));
     }
 
+    /// Registers the input router's view updater: called (on the engine thread) with the
+    /// current view now and whenever bindings, guard or macros change.
+    pub fn set_remap_sink(&self, f: impl Fn(crate::input::RemapView) + Send + 'static) {
+        *self.remap.lock().unwrap_or_else(|e| e.into_inner()) = Some(Box::new(f));
+        self.post(|_| {}); // triggers a publish
+    }
+
     pub fn stop(&self) {
         let _ = self.tx.send(Msg::Stop);
     }
@@ -76,12 +85,22 @@ pub fn spawn(engine: Engine) -> (EngineHandle, JoinHandle<()>) {
     let (tx, rx): (Sender<Msg>, Receiver<Msg>) = mpsc::channel();
     let subscribers: Arc<Mutex<Vec<Subscriber>>> = Arc::default();
     let subs = subscribers.clone();
+    let remap: Arc<Mutex<Option<RemapSink>>> = Arc::default();
+    let remap2 = remap.clone();
     let join = std::thread::Builder::new()
         .name("engine".into())
         .spawn(move || {
             let mut engine = engine;
+            let mut last_view: Option<crate::input::RemapView> = None;
             while let Ok(Msg::Job(job)) = rx.recv() {
                 job(&mut engine);
+                if let Some(sink) = remap2.lock().unwrap_or_else(|e| e.into_inner()).as_ref() {
+                    let view = engine.remap_view();
+                    if last_view.as_ref() != Some(&view) {
+                        sink(view.clone());
+                        last_view = Some(view);
+                    }
+                }
                 let events = engine.drain_events();
                 if !events.is_empty() {
                     let subs = subs.lock().unwrap_or_else(|e| e.into_inner());
@@ -95,5 +114,12 @@ pub fn spawn(engine: Engine) -> (EngineHandle, JoinHandle<()>) {
             }
         })
         .expect("spawn engine thread");
-    (EngineHandle { tx, subscribers }, join)
+    (
+        EngineHandle {
+            tx,
+            subscribers,
+            remap,
+        },
+        join,
+    )
 }

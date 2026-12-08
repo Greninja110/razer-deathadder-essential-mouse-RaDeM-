@@ -760,6 +760,15 @@ impl Engine {
         Ok(())
     }
 
+    /// What the input router needs: active bindings, guard state and all macros.
+    pub fn remap_view(&self) -> crate::input::RemapView {
+        crate::input::RemapView {
+            bindings: self.active().bindings.clone(),
+            guard: self.input_guard,
+            macros: std::sync::Arc::new(self.macros.clone()),
+        }
+    }
+
     /// Replaces the anti-cheat guard set and re-checks the foreground app.
     pub fn set_anticheat(&mut self, set: AntiCheatSet) {
         self.anticheat = set;

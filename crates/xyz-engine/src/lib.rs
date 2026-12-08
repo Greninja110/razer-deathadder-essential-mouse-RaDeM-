@@ -3,6 +3,7 @@ pub mod autostart;
 pub mod engine;
 pub mod firewall;
 pub mod hotplug;
+pub mod input;
 pub mod persist;
 pub mod runtime;
 pub mod store;

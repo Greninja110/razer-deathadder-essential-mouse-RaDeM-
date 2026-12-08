@@ -44,3 +44,31 @@ fn handle_runs_inputs_and_broadcasts_events() {
         .any(|e| matches!(e, Event::DeviceConnected { .. })));
     assert!(h.call(|_| ()).is_err(), "handle reports a stopped engine");
 }
+
+#[test]
+fn remap_view_is_published_on_change() {
+    use xyz_core::action::Action;
+    use xyz_core::profile::{Button, Layer, Profile};
+    let mut p = Profile::new("a", "A");
+    p.bindings
+        .set(Layer::Standard, Button::Back, Action::Disable);
+    let snap = xyz_engine::Snapshot {
+        profiles: vec![p, Profile::new("b", "B")],
+        ..Default::default()
+    };
+    let e = xyz_engine::Engine::new(
+        snap,
+        Box::new(xyz_engine::MemPersist::default()),
+        Default::default(),
+    );
+    let (h, _j) = xyz_engine::runtime::spawn(e);
+    let seen = std::sync::Arc::new(std::sync::Mutex::new(Vec::new()));
+    let s2 = seen.clone();
+    h.set_remap_sink(move |v| s2.lock().unwrap().push(v.bindings.is_empty()));
+    h.call(|_| ()).unwrap();
+    h.input(xyz_engine::Input::ActivateProfile { id: "b".into() })
+        .unwrap()
+        .unwrap();
+    h.input(xyz_engine::Input::Reapply).unwrap().unwrap(); // no change: not published again
+    assert_eq!(*seen.lock().unwrap(), vec![false, true]);
+}
