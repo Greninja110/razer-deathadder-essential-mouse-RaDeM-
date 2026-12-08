@@ -105,3 +105,12 @@ pub mod hid {
         }
     }
 }
+
+impl<T: Transport + ?Sized> Transport for Box<T> {
+    fn send(&mut self, report: &[u8; REPORT_LEN]) -> Result<(), ProtoError> {
+        (**self).send(report)
+    }
+    fn receive(&mut self) -> Result<[u8; REPORT_LEN], ProtoError> {
+        (**self).receive()
+    }
+}
