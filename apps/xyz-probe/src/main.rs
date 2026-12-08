@@ -49,6 +49,10 @@ fn main() {
         write
     );
     let api = hidapi::HidApi::new().expect("hidapi init failed");
+    if args.iter().any(|a| a == "--device-test") {
+        device_test(&api);
+        return;
+    }
     let ifaces = enumerate(&api);
     if ifaces.is_empty() {
         println!("No Razer (VID 1532) HID interfaces found.");
@@ -306,4 +310,69 @@ fn main() {
         )
         .map(|_| "ok")
     );
+}
+
+/// Exercises the typed `Device` API (the code the engine uses) on real hardware.
+fn device_test(api: &hidapi::HidApi) {
+    use xyz_proto::device::{Device, EffectKind, Timing};
+    let defs = xyz_proto::device_def::builtin_devices();
+    let Some((def, t)) = xyz_proto::transport::hid::open_first(api, &defs) else {
+        println!("No supported device found.");
+        return;
+    };
+    println!("\n== Device API test: {} ({:?}) ==", def.name, def.status);
+    let zone = def.lighting.zones[0].id.clone();
+    let mut d = Device::new(def, t, Timing::hardware());
+    let fw = d.firmware();
+    let dpi0 = d.dpi();
+    let poll0 = d.poll_rate();
+    let br0 = d.brightness(&zone);
+    println!("firmware {fw:?}, dpi {dpi0:?}, polling {poll0:?}, {zone} brightness {br0:?}%");
+    let mut ok = true;
+    let mut check = |name: &str, pass: bool| {
+        println!("{} {name}", if pass { "PASS" } else { "FAIL" });
+        ok &= pass;
+    };
+    check(
+        "set_dpi 2000x1000",
+        d.set_dpi(2000, 1000).is_ok() && d.dpi().ok() == Some((2000, 1000)),
+    );
+    check("set_dpi 6401 rejected", d.set_dpi(6401, 6401).is_err());
+    check(
+        "set_poll_rate 500",
+        d.set_poll_rate(500).is_ok() && d.poll_rate().ok() == Some(500),
+    );
+    check(
+        "set_brightness 50%",
+        d.set_brightness(&zone, 50).is_ok() && d.brightness(&zone).ok() == Some(50),
+    );
+    check(
+        "set_effect breathing",
+        d.set_effect(&zone, EffectKind::Breathing).is_ok(),
+    );
+    check(
+        "set_effect static",
+        d.set_effect(&zone, EffectKind::Static).is_ok(),
+    );
+    check(
+        "unknown zone rejected",
+        d.set_brightness("scroll", 10).is_err(),
+    );
+    // restore
+    if let Ok((x, y)) = dpi0 {
+        let _ = d.set_dpi(x, y);
+    }
+    if let Ok(p) = poll0 {
+        let _ = d.set_poll_rate(p);
+    }
+    if let Ok(b) = br0 {
+        let _ = d.set_brightness(&zone, b);
+    }
+    println!(
+        "restored: dpi {:?}, polling {:?}, brightness {:?}%",
+        d.dpi(),
+        d.poll_rate(),
+        d.brightness(&zone)
+    );
+    println!("{}", if ok { "ALL PASS" } else { "SOME FAILED" });
 }

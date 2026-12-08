@@ -46,6 +46,26 @@ pub mod hid {
             .collect()
     }
 
+    /// Finds the control collection of the first connected device that has a definition,
+    /// and opens it.
+    pub fn open_first(
+        api: &HidApi,
+        defs: &[crate::device_def::DeviceDef],
+    ) -> Option<(crate::device_def::DeviceDef, HidTransport)> {
+        for i in enumerate(api) {
+            let Some(def) = defs.iter().find(|d| d.vid == i.vid && d.pid == i.pid) else {
+                continue;
+            };
+            let p = &def.protocol;
+            if i.interface == p.interface && i.usage_page == p.usage_page && i.usage == p.usage {
+                if let Ok(t) = HidTransport::open(api, &i.path) {
+                    return Some((def.clone(), t));
+                }
+            }
+        }
+        None
+    }
+
     /// Feature-report transport over one HID collection.
     pub struct HidTransport {
         dev: HidDevice,

@@ -7,6 +7,6 @@ license.workspace = true
 rust-version.workspace = true
 
 [dependencies]
-xyz-proto = { workspace = true }
+xyz-proto = { workspace = true, features = ["hid"] }
 xyz-brand = { workspace = true }
 hidapi = { workspace = true }

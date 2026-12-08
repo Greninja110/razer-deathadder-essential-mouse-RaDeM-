@@ -1,0 +1,13 @@
+[package]
+name = "xyz-core"
+description = "Domain model: profiles, bindings, actions, macros, settings, themes (pure, no I/O)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+xyz-proto = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }

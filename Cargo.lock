@@ -270,6 +270,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "xyz-core"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "thiserror",
+ "xyz-proto",
+]
+
+[[package]]
 name = "xyz-probe"
 version = "0.1.0"
 dependencies = [

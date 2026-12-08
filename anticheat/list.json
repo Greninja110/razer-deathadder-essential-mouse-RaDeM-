@@ -1,0 +1,24 @@
+{
+  "version": 1,
+  "comment": "Games with kernel/strict anti-cheat. While one is focused, xyz pauses remaps, macros and input-injecting API actions. Community-maintained: send a PR to add or fix entries.",
+  "entries": [
+    { "exe": "VALORANT-Win64-Shipping.exe", "name": "VALORANT", "system": "Riot Vanguard" },
+    { "exe": "League of Legends.exe", "name": "League of Legends", "system": "Riot Vanguard" },
+    { "exe": "cs2.exe", "name": "Counter-Strike 2", "system": "VAC / FACEIT" },
+    { "exe": "FortniteClient-Win64-Shipping.exe", "name": "Fortnite", "system": "Easy Anti-Cheat / BattlEye" },
+    { "exe": "r5apex.exe", "name": "Apex Legends", "system": "Easy Anti-Cheat" },
+    { "exe": "RainbowSix.exe", "name": "Rainbow Six Siege", "system": "BattlEye" },
+    { "exe": "TslGame.exe", "name": "PUBG: Battlegrounds", "system": "BattlEye" },
+    { "exe": "destiny2.exe", "name": "Destiny 2", "system": "BattlEye" },
+    { "exe": "cod.exe", "name": "Call of Duty", "system": "Ricochet" },
+    { "exe": "EscapeFromTarkov.exe", "name": "Escape from Tarkov", "system": "BattlEye" },
+    { "exe": "RustClient.exe", "name": "Rust", "system": "Easy Anti-Cheat" },
+    { "exe": "DayZ_x64.exe", "name": "DayZ", "system": "BattlEye" },
+    { "exe": "Overwatch.exe", "name": "Overwatch 2", "system": "Defense Matrix" },
+    { "exe": "GTA5.exe", "name": "Grand Theft Auto V", "system": "BattlEye" },
+    { "exe": "GTA5_Enhanced.exe", "name": "Grand Theft Auto V Enhanced", "system": "BattlEye" },
+    { "exe": "DeadByDaylight-Win64-Shipping.exe", "name": "Dead by Daylight", "system": "Easy Anti-Cheat" },
+    { "exe": "HaloInfinite.exe", "name": "Halo Infinite", "system": "Easy Anti-Cheat" },
+    { "exe": "eldenring.exe", "name": "Elden Ring", "system": "Easy Anti-Cheat" }
+  ]
+}
