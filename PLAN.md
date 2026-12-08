@@ -439,7 +439,7 @@ I'll work through **all milestones in order without stopping**. At the end of ea
 | **M4** | Input: hook, executor, all actions, Hypershift, macros (record and play), panic, per-app profiles, anti-cheat guard; **stats** (raw input, SQLite) | Stress test: 10k clicks, no stuck keys; remaps work in admin windows; stats match a manual count |
 | **M5** | Studio GUI (`/frontend-design`) + theme system and editor | Every feature can be used from the GUI |
 | **M6** | Your Razer presets imported, NSIS installer and uninstaller (asks to keep data, default Keep), first-run flow, README, docs, update notice | Install, reboot, everything works; uninstall is clean |
-| **M7** | **Deploy (with you, UAC prompts):** remove Razer completely (uninstallers, drivers, services, tasks, folders); install xyz; elevated autostart task; LAN firewall rule; full manual test pass on plain drivers | Razer is gone (0 processes, no drivers); everything works elevated after a reboot |
+| **M7** | **Deploy (with you, UAC prompts):** ~~remove Razer completely~~ (done early, 2026-12-08, `scripts/uninstall-razer.ps1`); install xyz; elevated autostart task; LAN firewall rule; full manual test pass on plain drivers | Razer is gone (0 processes, no drivers); everything works elevated after a reboot |
 
 **Build flow:** the code is at `D:\razer-replacement`. I build and test with the Windows toolchain through WSL interop (`cmd.exe /c cargo …`, cargo 1.100.0).
 
