@@ -107,3 +107,66 @@ async fn openapi_and_docs_are_public() {
     assert_eq!(docs.status(), StatusCode::OK);
     assert!(docs.text().await.unwrap().contains("openapi.json"));
 }
+
+#[tokio::test]
+async fn studio_webview_passes_cors_preflight_and_gets_cors_headers() {
+    let s = common::start().await;
+    let studio = "http://tauri.localhost";
+    let pre = s
+        .client
+        .request(reqwest::Method::OPTIONS, s.url("/v1/profiles/work"))
+        .header("Origin", studio)
+        .header("Access-Control-Request-Method", "PUT")
+        .header(
+            "Access-Control-Request-Headers",
+            "authorization, content-type",
+        )
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(pre.status(), StatusCode::NO_CONTENT);
+    let h = pre.headers();
+    assert_eq!(h["access-control-allow-origin"], studio);
+    let methods = h["access-control-allow-methods"].to_str().unwrap();
+    assert!(methods.contains("PUT") && methods.contains("PATCH") && methods.contains("DELETE"));
+    let headers = h["access-control-allow-headers"]
+        .to_str()
+        .unwrap()
+        .to_ascii_lowercase();
+    assert!(headers.contains("authorization") && headers.contains("content-type"));
+
+    let r = s
+        .get("/v1/status")
+        .header("Origin", studio)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(r.status(), StatusCode::OK);
+    assert_eq!(r.headers()["access-control-allow-origin"], studio);
+    assert_eq!(r.headers()["vary"], "Origin");
+
+    // Errors carry the header too, so Studio can read the message.
+    let e = s
+        .get("/v1/profiles/nope")
+        .header("Origin", studio)
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(e.status(), StatusCode::NOT_FOUND);
+    assert_eq!(e.headers()["access-control-allow-origin"], studio);
+}
+
+#[tokio::test]
+async fn foreign_preflight_gets_no_cors_grant() {
+    let s = common::start().await;
+    let r = s
+        .client
+        .request(reqwest::Method::OPTIONS, s.url("/v1/status"))
+        .header("Origin", "https://evil.example")
+        .header("Access-Control-Request-Method", "GET")
+        .send()
+        .await
+        .unwrap();
+    assert_eq!(r.status(), StatusCode::FORBIDDEN);
+    assert!(r.headers().get("access-control-allow-origin").is_none());
+}

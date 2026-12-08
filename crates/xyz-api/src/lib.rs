@@ -30,6 +30,7 @@ pub struct ApiState {
     pub(crate) token_file: Option<std::path::PathBuf>,
     pub(crate) shutdown: Option<Arc<dyn Fn() + Send + Sync>>,
     pub(crate) input: Option<Arc<xyz_engine::input::InputSystem>>,
+    pub(crate) extra_origins: Vec<String>,
     pub(crate) stats: Option<Arc<xyz_stats::StatsService>>,
 }
 
@@ -63,6 +64,7 @@ impl ApiState {
             shutdown: None,
             input: None,
             stats: None,
+            extra_origins: Vec::new(),
         }
     }
 
@@ -77,6 +79,12 @@ impl ApiState {
             let _ = tx.send(Arc::from(v.to_string()));
         });
         self.input = Some(input);
+        self
+    }
+
+    /// Allows another browser origin (development only, e.g. the Vite dev server).
+    pub fn allow_origin(mut self, origin: &str) -> Self {
+        self.extra_origins.push(origin.to_string());
         self
     }
 

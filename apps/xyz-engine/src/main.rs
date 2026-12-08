@@ -280,7 +280,12 @@ fn main() {
     // Input remapping (hook + SendInput) and usage statistics.
     let input = start_input(&handle);
     let stats = start_stats(&data, &handle, &input);
-    let state = ApiState::new(handle.clone(), Arc::from(token.as_str()))
+    let mut state = ApiState::new(handle.clone(), Arc::from(token.as_str()));
+    if let Ok(origin) = std::env::var("XYZ_DEV_ORIGIN") {
+        tracing::warn!("development: also allowing browser origin {origin}");
+        state = state.allow_origin(&origin);
+    }
+    let state = state
         .with_input(input.clone())
         .with_stats(stats.clone())
         .with_data_dir(data.clone())

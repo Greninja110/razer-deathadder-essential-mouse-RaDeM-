@@ -2,7 +2,7 @@
 use crate::error::ApiError;
 use crate::ApiState;
 use axum::extract::{Request, State};
-use axum::http::{header, StatusCode};
+use axum::http::{header, HeaderValue, Method, StatusCode};
 use axum::middleware::Next;
 use axum::response::{IntoResponse, Response};
 
@@ -51,12 +51,49 @@ pub async fn guard(State(state): State<ApiState>, req: Request, next: Next) -> R
     if !host_allowed(host, &state.machine_name) {
         return forbidden("host not allowed");
     }
-    if let Some(origin) = req.headers().get(header::ORIGIN) {
-        let ok = origin.to_str().is_ok_and(|o| ALLOWED_ORIGINS.contains(&o));
+    let origin = req.headers().get(header::ORIGIN).cloned();
+    if let Some(origin) = &origin {
+        let ok = origin.to_str().is_ok_and(|o| {
+            ALLOWED_ORIGINS.contains(&o) || state.extra_origins.iter().any(|x| x == o)
+        });
         if !ok {
             return forbidden("origin not allowed");
         }
+        // CORS preflight from an allowed origin: browsers send it without the token.
+        if req.method() == Method::OPTIONS
+            && req
+                .headers()
+                .contains_key(header::ACCESS_CONTROL_REQUEST_METHOD)
+        {
+            let mut res = StatusCode::NO_CONTENT.into_response();
+            let h = res.headers_mut();
+            h.insert(header::ACCESS_CONTROL_ALLOW_ORIGIN, origin.clone());
+            h.insert(
+                header::ACCESS_CONTROL_ALLOW_METHODS,
+                HeaderValue::from_static("GET, POST, PUT, PATCH, DELETE"),
+            );
+            h.insert(
+                header::ACCESS_CONTROL_ALLOW_HEADERS,
+                HeaderValue::from_static("authorization, content-type"),
+            );
+            h.insert(
+                header::ACCESS_CONTROL_MAX_AGE,
+                HeaderValue::from_static("600"),
+            );
+            h.insert(header::VARY, HeaderValue::from_static("Origin"));
+            return res;
+        }
     }
+    let mut res = authorize(&state, req, next).await;
+    if let Some(origin) = origin {
+        let h = res.headers_mut();
+        h.insert(header::ACCESS_CONTROL_ALLOW_ORIGIN, origin);
+        h.insert(header::VARY, HeaderValue::from_static("Origin"));
+    }
+    res
+}
+
+async fn authorize(state: &ApiState, req: Request, next: Next) -> Response {
     let path = req.uri().path();
     if !PUBLIC.contains(&path) {
         let bearer = req

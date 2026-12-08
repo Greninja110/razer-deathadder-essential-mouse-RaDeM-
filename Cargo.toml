@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/*", "apps/xyz-probe", "apps/xyz-engine", "apps/xyz-cli"]
+members = ["crates/*", "apps/xyz-probe", "apps/xyz-engine", "apps/xyz-cli", "apps/xyz-studio/src-tauri"]
 
 [workspace.package]
 version = "0.1.0"
