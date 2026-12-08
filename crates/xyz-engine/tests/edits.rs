@@ -173,3 +173,40 @@ fn reloading_from_disk_keeps_the_device_and_reapplies() {
     assert_eq!(mouse.state().dpi, (3000, 3000));
     assert!(e.drain_events().contains(&Event::ConfigReloaded));
 }
+
+#[test]
+fn reload_if_changed_ignores_identical_files() {
+    let (mut e, persist, mouse) = setup();
+    e.handle(Input::SetDpi {
+        x: 1234,
+        y: 1234,
+        persist: false,
+    })
+    .unwrap();
+    e.drain_events();
+    // What the engine itself just wrote is on disk unchanged: no reload, temporary DPI kept.
+    let same = Snapshot {
+        settings: e.settings().clone(),
+        profiles: e.profiles().cloned().collect(),
+        macros: e.macros().cloned().collect(),
+    };
+    assert!(!e.reload_if_changed(same.clone()));
+    assert_eq!(mouse.state().dpi, (1234, 1234));
+    assert!(e.drain_events().is_empty());
+
+    let mut edited = same;
+    edited
+        .profiles
+        .iter_mut()
+        .find(|p| p.id == "work")
+        .unwrap()
+        .performance
+        .stages = vec![Stage::new(2000)];
+    assert!(e.reload_if_changed(edited));
+    assert_eq!(mouse.state().dpi, (2000, 2000));
+    assert!(e
+        .drain_events()
+        .iter()
+        .any(|ev| matches!(ev, Event::ConfigReloaded)));
+    let _ = persist;
+}

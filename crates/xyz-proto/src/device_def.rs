@@ -11,7 +11,7 @@ pub enum DefError {
     Invalid(String),
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "lowercase")]
 pub enum Status {
     Tested,
@@ -19,14 +19,14 @@ pub enum Status {
     Experimental,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct DpiRange {
     pub min: u16,
     pub max: u16,
     pub step: u16,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "lowercase")]
 pub enum LightingColor {
     /// Single-colour LEDs: only brightness and effect.
@@ -34,26 +34,29 @@ pub enum LightingColor {
     Rgb,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct Zone {
     pub id: String,
+    #[schemars(with = "String")]
     #[serde(deserialize_with = "led", serialize_with = "ser_led")]
     pub led: Led,
     #[serde(default)]
     pub label: Option<String>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct Lighting {
     pub zones: Vec<Zone>,
     pub effects: Vec<String>,
     pub color: LightingColor,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct Txn {
+    #[schemars(with = "String")]
     #[serde(deserialize_with = "hex_u8", serialize_with = "ser_u8")]
     pub default: u8,
+    #[schemars(with = "String")]
     #[serde(deserialize_with = "hex_u8", serialize_with = "ser_u8")]
     pub firmware: u8,
 }
@@ -67,25 +70,29 @@ impl Txn {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct ProtocolDef {
     pub interface: i32,
+    #[schemars(with = "String")]
     #[serde(deserialize_with = "hex_u16", serialize_with = "ser_u16")]
     pub usage_page: u16,
+    #[schemars(with = "String")]
     #[serde(deserialize_with = "hex_u16", serialize_with = "ser_u16")]
     pub usage: u16,
     pub txn: Txn,
 }
 
 /// A supported (or experimental) device.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub struct DeviceDef {
     pub id: String,
     pub name: String,
+    #[schemars(with = "String")]
     #[serde(deserialize_with = "hex_u16", serialize_with = "ser_u16")]
     pub vid: u16,
+    #[schemars(with = "String")]
     #[serde(deserialize_with = "hex_u16", serialize_with = "ser_u16")]
     pub pid: u16,
     pub status: Status,

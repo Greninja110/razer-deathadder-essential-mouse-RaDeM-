@@ -1,0 +1,74 @@
+{
+  "$defs": {
+    "Fonts": {
+      "properties": {
+        "mono": {
+          "type": "string"
+        },
+        "ui": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "ui",
+        "mono"
+      ],
+      "type": "object"
+    },
+    "Mode": {
+      "enum": [
+        "dark",
+        "light"
+      ],
+      "type": "string"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": true,
+  "properties": {
+    "builtIn": {
+      "default": false,
+      "type": "boolean"
+    },
+    "colors": {
+      "additionalProperties": {
+        "type": "string"
+      },
+      "type": "object"
+    },
+    "font": {
+      "$ref": "#/$defs/Fonts"
+    },
+    "id": {
+      "type": "string"
+    },
+    "mode": {
+      "$ref": "#/$defs/Mode"
+    },
+    "name": {
+      "type": "string"
+    },
+    "radius": {
+      "default": 10,
+      "format": "uint8",
+      "maximum": 255,
+      "minimum": 0,
+      "type": "integer"
+    },
+    "version": {
+      "format": "uint32",
+      "minimum": 0,
+      "type": "integer"
+    }
+  },
+  "required": [
+    "version",
+    "id",
+    "name",
+    "mode",
+    "colors",
+    "font"
+  ],
+  "title": "Theme",
+  "type": "object"
+}

@@ -33,6 +33,8 @@ pub fn router(_state: ApiState) -> Router<ApiState> {
     Router::new()
         .route("/v1/health", get(health))
         .route("/v1/status", get(status))
+        .route("/v1/openapi.json", get(openapi))
+        .route("/docs", get(docs))
         // profiles
         .route("/v1/profiles", get(profiles::list).post(profiles::create))
         .route("/v1/profiles/import", post(profiles::import))
@@ -138,4 +140,12 @@ pub async fn run_input(s: &ApiState, input: xyz_engine::Input) -> ApiResult<()> 
 
 pub fn ok() -> Json<Value> {
     Json(json!({ "ok": true }))
+}
+
+async fn openapi() -> Json<Value> {
+    Json(crate::openapi::spec())
+}
+
+async fn docs() -> axum::response::Html<&'static str> {
+    axum::response::Html(crate::openapi::DOCS_HTML)
 }

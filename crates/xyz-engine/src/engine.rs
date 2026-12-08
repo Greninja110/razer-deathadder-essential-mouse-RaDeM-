@@ -769,6 +769,26 @@ impl Engine {
         self.sync();
     }
 
+    /// Reloads only if the files differ from what the engine holds (so the engine's own
+    /// saves don't wipe temporary changes). Returns whether it reloaded.
+    pub fn reload_if_changed(&mut self, snap: Snapshot) -> bool {
+        let profiles: BTreeMap<String, Profile> = snap
+            .profiles
+            .iter()
+            .map(|p| (p.id.clone(), p.clone()))
+            .collect();
+        let macros: BTreeMap<String, Macro> = snap
+            .macros
+            .iter()
+            .map(|m| (m.id.clone(), m.clone()))
+            .collect();
+        if snap.settings == self.settings && profiles == self.profiles && macros == self.macros {
+            return false;
+        }
+        self.reload(snap);
+        true
+    }
+
     /// Replaces all state with a fresh load from disk (hand edits), keeping the device.
     pub fn reload(&mut self, snap: Snapshot) {
         let device = self.device.take();
@@ -780,7 +800,11 @@ impl Engine {
             Box::new(crate::persist::MemPersist::default()),
         );
         let anticheat = std::mem::take(&mut self.anticheat);
+        let old_api = self.settings.api.clone();
         *self = Engine::new(snap, persist, anticheat);
+        if self.settings.api != old_api {
+            self.events.push(Event::ApiSettingsChanged);
+        }
         self.device = device;
         self.timing = timing;
         self.display_off = display_off;

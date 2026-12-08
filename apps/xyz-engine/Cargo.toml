@@ -14,6 +14,7 @@ path = "src/main.rs"
 xyz-brand = { workspace = true }
 xyz-core = { workspace = true }
 xyz-engine = { workspace = true }
+xyz-api = { workspace = true }
 xyz-proto = { workspace = true }
 serde_json = { workspace = true }
 tracing = { workspace = true }

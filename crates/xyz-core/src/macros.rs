@@ -8,7 +8,7 @@ pub const MAX_STEPS: usize = 10_000;
 pub const MAX_DELAY_MS: u32 = 60_000;
 pub const MAX_REPEAT: u32 = 10_000;
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum MacroMouseButton {
     Left,
@@ -18,7 +18,7 @@ pub enum MacroMouseButton {
     Forward,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase")]
 pub enum Step {
     KeyDown(String),
@@ -42,7 +42,9 @@ pub enum Step {
     },
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, schemars::JsonSchema,
+)]
 #[serde(tag = "mode", rename_all = "camelCase")]
 pub enum Playback {
     #[default]
@@ -56,7 +58,9 @@ pub enum Playback {
     Toggle,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[derive(
+    Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize, schemars::JsonSchema,
+)]
 #[serde(tag = "mode", rename_all = "camelCase")]
 pub enum DelayMode {
     #[default]
@@ -78,7 +82,7 @@ impl DelayMode {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct Macro {
     #[serde(default = "current_version")]
     pub version: u32,

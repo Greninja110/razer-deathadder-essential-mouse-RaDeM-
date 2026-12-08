@@ -5,7 +5,10 @@ use std::path::PathBuf;
 use std::sync::mpsc;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
+use xyz_api::watch::ConfigWatcher;
+use xyz_api::{ApiServer, ApiState};
 use xyz_core::anticheat::{self, AntiCheatOverrides};
+use xyz_core::settings::Api;
 use xyz_engine::hotplug::Hotplug;
 use xyz_engine::store::FileStore;
 use xyz_engine::{runtime, Engine};
@@ -40,6 +43,38 @@ fn single_instance() -> bool {
         Ok(_h) => (unsafe { GetLastError() }) != ERROR_ALREADY_EXISTS,
         Err(_) => false,
     }
+}
+
+/// Reads the API token, creating a random one on first run.
+fn load_or_create_token(path: &std::path::Path) -> String {
+    if let Ok(t) = std::fs::read_to_string(path) {
+        let t = t.trim().to_string();
+        if t.len() >= 32 {
+            return t;
+        }
+    }
+    let t = xyz_api::generate_token();
+    if let Err(e) = xyz_engine::store::write_atomic(path, t.as_bytes()) {
+        tracing::error!("could not save the API token: {e}");
+    }
+    t
+}
+
+fn sync_firewall(api: &Api) {
+    #[cfg(windows)]
+    if let Err(e) = xyz_engine::firewall::sync(xyz_brand::NAME, api.lan.enabled, api.port) {
+        if api.lan.enabled {
+            tracing::warn!("firewall rule not updated (engine not elevated?): {e}");
+        }
+    }
+    #[cfg(not(windows))]
+    let _ = api;
+}
+
+fn request_quit() {
+    tracing::info!("shutdown requested through the API");
+    #[cfg(windows)]
+    xyz_engine::win::quit();
 }
 
 fn main() {
@@ -87,6 +122,38 @@ fn main() {
 
     let engine = Engine::new(snap, Box::new(store), guard_list);
     let (handle, join) = runtime::spawn(engine);
+
+    // Local API (+ optional LAN), following port changes live.
+    let token_file = data.join("token");
+    let token = load_or_create_token(&token_file);
+    let state = ApiState::new(handle.clone(), Arc::from(token.as_str()))
+        .with_data_dir(data.clone())
+        .with_log_dir(logs.clone())
+        .with_token_file(token_file)
+        .on_shutdown(request_quit);
+    let api_settings = handle
+        .call(|e| e.settings().api.clone())
+        .expect("engine running");
+    let _server = match ApiServer::start(state.clone(), &api_settings) {
+        Ok(server) => {
+            if api_settings.lan.enabled {
+                sync_firewall(&api_settings);
+            }
+            server.on_applied(sync_firewall);
+            Some(server)
+        }
+        Err(e) => {
+            tracing::error!("API could not listen on port {}: {e}", api_settings.port);
+            None
+        }
+    };
+    let _watcher = match ConfigWatcher::start(state) {
+        Ok(w) => Some(w),
+        Err(e) => {
+            tracing::error!("config watcher: {e}");
+            None
+        }
+    };
 
     // Device scans: once now, then (debounced) whenever Windows reports a device change.
     let hotplug = Arc::new(Mutex::new(Hotplug::new(

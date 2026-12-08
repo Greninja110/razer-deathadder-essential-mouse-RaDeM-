@@ -1,0 +1,330 @@
+{
+  "$defs": {
+    "DelayMode": {
+      "oneOf": [
+        {
+          "properties": {
+            "mode": {
+              "const": "recorded",
+              "type": "string"
+            }
+          },
+          "required": [
+            "mode"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "mode": {
+              "const": "fixed",
+              "type": "string"
+            },
+            "ms": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "mode",
+            "ms"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "mode": {
+              "const": "none",
+              "type": "string"
+            }
+          },
+          "required": [
+            "mode"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "MacroMouseButton": {
+      "enum": [
+        "left",
+        "right",
+        "middle",
+        "back",
+        "forward"
+      ],
+      "type": "string"
+    },
+    "Playback": {
+      "oneOf": [
+        {
+          "properties": {
+            "mode": {
+              "const": "once",
+              "type": "string"
+            }
+          },
+          "required": [
+            "mode"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "count": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "mode": {
+              "const": "repeat",
+              "type": "string"
+            }
+          },
+          "required": [
+            "mode",
+            "count"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Loops while the triggering button is held.",
+          "properties": {
+            "mode": {
+              "const": "whileHeld",
+              "type": "string"
+            }
+          },
+          "required": [
+            "mode"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "First press starts looping, second press stops.",
+          "properties": {
+            "mode": {
+              "const": "toggle",
+              "type": "string"
+            }
+          },
+          "required": [
+            "mode"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Step": {
+      "oneOf": [
+        {
+          "additionalProperties": false,
+          "properties": {
+            "keyDown": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "keyDown"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "keyUp": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "keyUp"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "keyTap": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "keyTap"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "mouseDown": {
+              "$ref": "#/$defs/MacroMouseButton"
+            }
+          },
+          "required": [
+            "mouseDown"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "mouseUp": {
+              "$ref": "#/$defs/MacroMouseButton"
+            }
+          },
+          "required": [
+            "mouseUp"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "click": {
+              "$ref": "#/$defs/MacroMouseButton"
+            }
+          },
+          "required": [
+            "click"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Wheel notches; positive = up.",
+          "properties": {
+            "scroll": {
+              "format": "int32",
+              "type": "integer"
+            }
+          },
+          "required": [
+            "scroll"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "description": "Milliseconds.",
+          "properties": {
+            "delay": {
+              "format": "uint32",
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          "required": [
+            "delay"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "text": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "text"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "moveBy": {
+              "properties": {
+                "dx": {
+                  "format": "int32",
+                  "type": "integer"
+                },
+                "dy": {
+                  "format": "int32",
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "dx",
+                "dy"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "moveBy"
+          ],
+          "type": "object"
+        },
+        {
+          "additionalProperties": false,
+          "properties": {
+            "moveTo": {
+              "properties": {
+                "x": {
+                  "format": "int32",
+                  "type": "integer"
+                },
+                "y": {
+                  "format": "int32",
+                  "type": "integer"
+                }
+              },
+              "required": [
+                "x",
+                "y"
+              ],
+              "type": "object"
+            }
+          },
+          "required": [
+            "moveTo"
+          ],
+          "type": "object"
+        }
+      ]
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": true,
+  "properties": {
+    "delays": {
+      "$ref": "#/$defs/DelayMode",
+      "default": {
+        "mode": "recorded"
+      }
+    },
+    "id": {
+      "type": "string"
+    },
+    "name": {
+      "type": "string"
+    },
+    "playback": {
+      "$ref": "#/$defs/Playback",
+      "default": {
+        "mode": "once"
+      }
+    },
+    "steps": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/Step"
+      },
+      "type": "array"
+    },
+    "version": {
+      "default": 1,
+      "format": "uint32",
+      "minimum": 0,
+      "type": "integer"
+    }
+  },
+  "required": [
+    "id",
+    "name"
+  ],
+  "title": "Macro",
+  "type": "object"
+}

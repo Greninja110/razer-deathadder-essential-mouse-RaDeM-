@@ -1,0 +1,642 @@
+{
+  "$defs": {
+    "Action": {
+      "description": "Something a button press (or the API) does.",
+      "oneOf": [
+        {
+          "description": "The button's normal function.",
+          "properties": {
+            "type": {
+              "const": "default",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "keys": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "mode": {
+              "$ref": "#/$defs/KeyMode",
+              "default": "tap"
+            },
+            "type": {
+              "const": "keys",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "keys"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "button": {
+              "$ref": "#/$defs/MouseAction"
+            },
+            "type": {
+              "const": "mouse",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "button"
+          ],
+          "type": "object"
+        },
+        {
+          "$ref": "#/$defs/SensitivityOp",
+          "properties": {
+            "type": {
+              "const": "sensitivity",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "$ref": "#/$defs/ProfileOp",
+          "properties": {
+            "type": {
+              "const": "profile",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "args": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "target": {
+              "type": "string"
+            },
+            "type": {
+              "const": "launch",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "target"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "key": {
+              "$ref": "#/$defs/MediaKey"
+            },
+            "type": {
+              "const": "media",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "key"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "id": {
+              "$ref": "#/$defs/ShortcutId"
+            },
+            "type": {
+              "const": "shortcut",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "id"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "text": {
+              "type": "string"
+            },
+            "type": {
+              "const": "text",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "text"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "type": {
+              "const": "macro",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type",
+            "id"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Hold to activate the Hypershift layer.",
+          "properties": {
+            "type": {
+              "const": "hypershift",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "type": {
+              "const": "disable",
+              "type": "string"
+            }
+          },
+          "required": [
+            "type"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "Bindings": {
+      "properties": {
+        "hypershift": {
+          "additionalProperties": false,
+          "properties": {
+            "back": {
+              "$ref": "#/$defs/Action"
+            },
+            "forward": {
+              "$ref": "#/$defs/Action"
+            },
+            "left": {
+              "$ref": "#/$defs/Action"
+            },
+            "middle": {
+              "$ref": "#/$defs/Action"
+            },
+            "right": {
+              "$ref": "#/$defs/Action"
+            },
+            "wheelDown": {
+              "$ref": "#/$defs/Action"
+            },
+            "wheelUp": {
+              "$ref": "#/$defs/Action"
+            }
+          },
+          "type": "object"
+        },
+        "standard": {
+          "additionalProperties": false,
+          "properties": {
+            "back": {
+              "$ref": "#/$defs/Action"
+            },
+            "forward": {
+              "$ref": "#/$defs/Action"
+            },
+            "left": {
+              "$ref": "#/$defs/Action"
+            },
+            "middle": {
+              "$ref": "#/$defs/Action"
+            },
+            "right": {
+              "$ref": "#/$defs/Action"
+            },
+            "wheelDown": {
+              "$ref": "#/$defs/Action"
+            },
+            "wheelUp": {
+              "$ref": "#/$defs/Action"
+            }
+          },
+          "type": "object"
+        }
+      },
+      "type": "object"
+    },
+    "Effect": {
+      "enum": [
+        "static",
+        "breathing",
+        "off"
+      ],
+      "type": "string"
+    },
+    "KeyMode": {
+      "oneOf": [
+        {
+          "const": "tap",
+          "description": "Press and release once when the button goes down.",
+          "type": "string"
+        },
+        {
+          "const": "hold",
+          "description": "Held for as long as the button is held.",
+          "type": "string"
+        }
+      ]
+    },
+    "Lighting": {
+      "properties": {
+        "linkZones": {
+          "default": true,
+          "type": "boolean"
+        },
+        "offWhenDisplayOff": {
+          "default": false,
+          "type": "boolean"
+        },
+        "offWhenIdleMinutes": {
+          "default": null,
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        },
+        "zones": {
+          "additionalProperties": {
+            "$ref": "#/$defs/ZoneLighting"
+          },
+          "default": {},
+          "type": "object"
+        }
+      },
+      "type": "object"
+    },
+    "MediaKey": {
+      "enum": [
+        "playPause",
+        "stop",
+        "next",
+        "previous",
+        "volumeUp",
+        "volumeDown",
+        "mute"
+      ],
+      "type": "string"
+    },
+    "MouseAction": {
+      "enum": [
+        "left",
+        "right",
+        "middle",
+        "back",
+        "forward",
+        "doubleClick",
+        "scrollUp",
+        "scrollDown",
+        "scrollLeft",
+        "scrollRight"
+      ],
+      "type": "string"
+    },
+    "Performance": {
+      "properties": {
+        "activeStage": {
+          "default": 1,
+          "format": "uint",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "pollingRate": {
+          "default": 1000,
+          "format": "uint16",
+          "maximum": 65535,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "stages": {
+          "default": [
+            {
+              "x": 400
+            },
+            {
+              "x": 800
+            },
+            {
+              "x": 1600
+            },
+            {
+              "x": 3200
+            },
+            {
+              "x": 6400
+            }
+          ],
+          "items": {
+            "$ref": "#/$defs/Stage"
+          },
+          "type": "array"
+        },
+        "stagesEnabled": {
+          "default": true,
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "ProfileOp": {
+      "oneOf": [
+        {
+          "properties": {
+            "op": {
+              "const": "next",
+              "type": "string"
+            }
+          },
+          "required": [
+            "op"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "op": {
+              "const": "previous",
+              "type": "string"
+            }
+          },
+          "required": [
+            "op"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "op": {
+              "const": "switch",
+              "type": "string"
+            }
+          },
+          "required": [
+            "op",
+            "id"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "SensitivityOp": {
+      "oneOf": [
+        {
+          "description": "Next stage, stopping at the last.",
+          "properties": {
+            "op": {
+              "const": "stageUp",
+              "type": "string"
+            }
+          },
+          "required": [
+            "op"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Previous stage, stopping at the first.",
+          "properties": {
+            "op": {
+              "const": "stageDown",
+              "type": "string"
+            }
+          },
+          "required": [
+            "op"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Next stage, wrapping to the first.",
+          "properties": {
+            "op": {
+              "const": "cycle",
+              "type": "string"
+            }
+          },
+          "required": [
+            "op"
+          ],
+          "type": "object"
+        },
+        {
+          "properties": {
+            "index": {
+              "format": "uint",
+              "minimum": 0,
+              "type": "integer"
+            },
+            "op": {
+              "const": "setStage",
+              "type": "string"
+            }
+          },
+          "required": [
+            "op",
+            "index"
+          ],
+          "type": "object"
+        },
+        {
+          "description": "Temporary DPI while held.",
+          "properties": {
+            "dpi": {
+              "format": "uint16",
+              "maximum": 65535,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "op": {
+              "const": "clutch",
+              "type": "string"
+            }
+          },
+          "required": [
+            "op",
+            "dpi"
+          ],
+          "type": "object"
+        }
+      ]
+    },
+    "ShortcutId": {
+      "enum": [
+        "thisPC",
+        "fileExplorer",
+        "taskView",
+        "showDesktop",
+        "switchApps",
+        "copy",
+        "cut",
+        "paste",
+        "undo",
+        "redo",
+        "selectAll",
+        "screenshot",
+        "lock",
+        "run",
+        "settings",
+        "emojiPanel",
+        "closeWindow"
+      ],
+      "type": "string"
+    },
+    "Stage": {
+      "properties": {
+        "x": {
+          "format": "uint16",
+          "maximum": 65535,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "y": {
+          "format": "uint16",
+          "maximum": 65535,
+          "minimum": 0,
+          "type": [
+            "integer",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "x"
+      ],
+      "type": "object"
+    },
+    "ZoneLighting": {
+      "properties": {
+        "brightness": {
+          "description": "0–100 %.",
+          "format": "uint8",
+          "maximum": 255,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "effect": {
+          "$ref": "#/$defs/Effect"
+        }
+      },
+      "required": [
+        "effect",
+        "brightness"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": true,
+  "properties": {
+    "bindings": {
+      "$ref": "#/$defs/Bindings",
+      "default": {}
+    },
+    "device": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "icon": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "id": {
+      "type": "string"
+    },
+    "lighting": {
+      "$ref": "#/$defs/Lighting",
+      "default": {
+        "linkZones": true,
+        "offWhenDisplayOff": false,
+        "offWhenIdleMinutes": null,
+        "zones": {}
+      }
+    },
+    "name": {
+      "type": "string"
+    },
+    "performance": {
+      "$ref": "#/$defs/Performance",
+      "default": {
+        "activeStage": 1,
+        "pollingRate": 1000,
+        "stages": [
+          {
+            "x": 400
+          },
+          {
+            "x": 800
+          },
+          {
+            "x": 1600
+          },
+          {
+            "x": 3200
+          },
+          {
+            "x": 6400
+          }
+        ],
+        "stagesEnabled": true
+      }
+    },
+    "version": {
+      "default": 1,
+      "format": "uint32",
+      "minimum": 0,
+      "type": "integer"
+    }
+  },
+  "required": [
+    "id",
+    "name"
+  ],
+  "title": "Profile",
+  "type": "object"
+}

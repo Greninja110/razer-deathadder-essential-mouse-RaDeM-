@@ -1,0 +1,212 @@
+{
+  "$defs": {
+    "DpiRange": {
+      "properties": {
+        "max": {
+          "format": "uint16",
+          "maximum": 65535,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "min": {
+          "format": "uint16",
+          "maximum": 65535,
+          "minimum": 0,
+          "type": "integer"
+        },
+        "step": {
+          "format": "uint16",
+          "maximum": 65535,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "min",
+        "max",
+        "step"
+      ],
+      "type": "object"
+    },
+    "Lighting": {
+      "properties": {
+        "color": {
+          "$ref": "#/$defs/LightingColor"
+        },
+        "effects": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "zones": {
+          "items": {
+            "$ref": "#/$defs/Zone"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "zones",
+        "effects",
+        "color"
+      ],
+      "type": "object"
+    },
+    "LightingColor": {
+      "oneOf": [
+        {
+          "enum": [
+            "rgb"
+          ],
+          "type": "string"
+        },
+        {
+          "const": "fixed",
+          "description": "Single-colour LEDs: only brightness and effect.",
+          "type": "string"
+        }
+      ]
+    },
+    "ProtocolDef": {
+      "properties": {
+        "interface": {
+          "format": "int32",
+          "type": "integer"
+        },
+        "txn": {
+          "$ref": "#/$defs/Txn"
+        },
+        "usage": {
+          "type": "string"
+        },
+        "usagePage": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "interface",
+        "usagePage",
+        "usage",
+        "txn"
+      ],
+      "type": "object"
+    },
+    "Status": {
+      "enum": [
+        "tested",
+        "community",
+        "experimental"
+      ],
+      "type": "string"
+    },
+    "Txn": {
+      "properties": {
+        "default": {
+          "type": "string"
+        },
+        "firmware": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "default",
+        "firmware"
+      ],
+      "type": "object"
+    },
+    "Zone": {
+      "properties": {
+        "id": {
+          "type": "string"
+        },
+        "label": {
+          "default": null,
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "led": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "led"
+      ],
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "description": "A supported (or experimental) device.",
+  "properties": {
+    "buttons": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    },
+    "dpi": {
+      "$ref": "#/$defs/DpiRange"
+    },
+    "id": {
+      "type": "string"
+    },
+    "image": {
+      "default": null,
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "lighting": {
+      "$ref": "#/$defs/Lighting"
+    },
+    "name": {
+      "type": "string"
+    },
+    "notes": {
+      "default": null,
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "pid": {
+      "type": "string"
+    },
+    "pollingRates": {
+      "items": {
+        "format": "uint16",
+        "maximum": 65535,
+        "minimum": 0,
+        "type": "integer"
+      },
+      "type": "array"
+    },
+    "protocol": {
+      "$ref": "#/$defs/ProtocolDef"
+    },
+    "status": {
+      "$ref": "#/$defs/Status"
+    },
+    "vid": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "name",
+    "vid",
+    "pid",
+    "status",
+    "dpi",
+    "pollingRates",
+    "lighting",
+    "buttons",
+    "protocol"
+  ],
+  "title": "Device definition",
+  "type": "object"
+}

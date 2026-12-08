@@ -2,7 +2,10 @@
 mod body;
 pub mod error;
 mod guard;
+pub mod openapi;
 mod routes;
+mod server;
+pub mod watch;
 
 use axum::Router;
 use std::future::Future;
@@ -12,6 +15,7 @@ use tokio::sync::broadcast;
 use xyz_engine::EngineHandle;
 
 pub use error::{ApiError, ApiResult};
+pub use server::ApiServer;
 
 /// Shared state for all handlers.
 #[derive(Clone)]
@@ -103,6 +107,18 @@ impl ApiState {
     /// Broadcasts an API-level event (one the engine doesn't produce itself).
     pub(crate) fn emit(&self, event: serde_json::Value) {
         let _ = self.events.send(Arc::from(event.to_string()));
+    }
+
+    /// Calls `f` with every event (engine and API events) as JSON, on a helper thread.
+    pub fn subscribe_json(&self, f: impl Fn(&str) + Send + 'static) {
+        let mut rx = self.events.subscribe();
+        std::thread::spawn(move || loop {
+            match rx.blocking_recv() {
+                Ok(j) => f(&j),
+                Err(broadcast::error::RecvError::Lagged(_)) => continue,
+                Err(_) => return,
+            }
+        });
     }
 
     pub(crate) fn set_token(&self, token: Arc<str>) {

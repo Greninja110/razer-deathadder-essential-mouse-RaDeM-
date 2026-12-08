@@ -3,7 +3,7 @@ use crate::error::{check_version, CoreError};
 use serde::{Deserialize, Serialize};
 use std::collections::HashSet;
 
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct Entry {
     pub exe: String,
     pub name: String,
@@ -11,14 +11,14 @@ pub struct Entry {
 }
 
 /// The built-in list shipped in the repo (`anticheat/list.json`).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 pub struct AntiCheatList {
     pub version: u32,
     pub entries: Vec<Entry>,
 }
 
 /// User changes (`anticheat.json`).
-#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize, schemars::JsonSchema)]
 #[serde(default)]
 pub struct AntiCheatOverrides {
     pub added: Vec<String>,

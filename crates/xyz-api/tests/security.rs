@@ -88,3 +88,22 @@ async fn unknown_routes_are_404_json() {
     let body: serde_json::Value = r.json().await.unwrap();
     assert_eq!(body["error"]["code"], "NOT_FOUND");
 }
+
+#[tokio::test]
+async fn openapi_and_docs_are_public() {
+    let s = common::start().await;
+    let spec: serde_json::Value = s
+        .client
+        .get(s.url("/v1/openapi.json"))
+        .send()
+        .await
+        .unwrap()
+        .json()
+        .await
+        .unwrap();
+    assert_eq!(spec["openapi"], "3.1.0");
+    assert!(spec["paths"]["/v1/profiles/{id}"]["patch"].is_object());
+    let docs = s.client.get(s.url("/docs")).send().await.unwrap();
+    assert_eq!(docs.status(), StatusCode::OK);
+    assert!(docs.text().await.unwrap().contains("openapi.json"));
+}

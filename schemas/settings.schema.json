@@ -1,0 +1,139 @@
+{
+  "$defs": {
+    "Api": {
+      "properties": {
+        "lan": {
+          "$ref": "#/$defs/Lan",
+          "default": {
+            "enabled": false
+          }
+        },
+        "port": {
+          "default": 47821,
+          "format": "uint16",
+          "maximum": 65535,
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "type": "object"
+    },
+    "AppLink": {
+      "properties": {
+        "disableRemap": {
+          "default": false,
+          "type": "boolean"
+        },
+        "exe": {
+          "type": "string"
+        },
+        "profile": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "exe",
+        "profile"
+      ],
+      "type": "object"
+    },
+    "Lan": {
+      "properties": {
+        "enabled": {
+          "default": false,
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "Stats": {
+      "properties": {
+        "enabled": {
+          "default": true,
+          "type": "boolean"
+        },
+        "perApp": {
+          "default": true,
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    },
+    "Updates": {
+      "properties": {
+        "checkDaily": {
+          "default": true,
+          "type": "boolean"
+        }
+      },
+      "type": "object"
+    }
+  },
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "additionalProperties": true,
+  "properties": {
+    "activeProfile": {
+      "default": null,
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "activeTheme": {
+      "default": "graphite-ice",
+      "type": "string"
+    },
+    "api": {
+      "$ref": "#/$defs/Api",
+      "default": {
+        "lan": {
+          "enabled": false
+        },
+        "port": 47821
+      }
+    },
+    "appLinks": {
+      "default": [],
+      "items": {
+        "$ref": "#/$defs/AppLink"
+      },
+      "type": "array"
+    },
+    "fallbackProfile": {
+      "default": null,
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "language": {
+      "default": "en",
+      "type": "string"
+    },
+    "startWithWindows": {
+      "default": true,
+      "type": "boolean"
+    },
+    "stats": {
+      "$ref": "#/$defs/Stats",
+      "default": {
+        "enabled": true,
+        "perApp": true
+      }
+    },
+    "updates": {
+      "$ref": "#/$defs/Updates",
+      "default": {
+        "checkDaily": true
+      }
+    },
+    "version": {
+      "default": 1,
+      "format": "uint32",
+      "minimum": 0,
+      "type": "integer"
+    }
+  },
+  "title": "Settings",
+  "type": "object"
+}
