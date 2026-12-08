@@ -1,6 +1,6 @@
 [workspace]
 resolver = "2"
-members = ["crates/*", "apps/xyz-probe", "apps/xyz-engine"]
+members = ["crates/*", "apps/xyz-probe", "apps/xyz-engine", "apps/xyz-cli"]
 
 [workspace.package]
 version = "0.1.0"
@@ -14,6 +14,7 @@ xyz-proto = { path = "crates/xyz-proto", default-features = false }
 xyz-core = { path = "crates/xyz-core" }
 xyz-engine = { path = "crates/xyz-engine" }
 xyz-api = { path = "crates/xyz-api" }
+xyz-client = { path = "crates/xyz-client" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"
