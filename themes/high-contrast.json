@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "id": "high-contrast",
+  "name": "High Contrast",
+  "mode": "dark",
+  "colors": {
+    "bg": "#000000",
+    "surface1": "#000000",
+    "surface2": "#111111",
+    "border": "#ffffff",
+    "text": "#ffffff",
+    "textMuted": "#d0d0d0",
+    "accent": "#ffff00",
+    "accentContrast": "#000000",
+    "hypershift": "#00ffff",
+    "success": "#00ff7f",
+    "warning": "#ffbf00",
+    "danger": "#ff4040",
+    "ledGlow": "#ffff66"
+  },
+  "radius": 4,
+  "font": {
+    "ui": "Inter, Segoe UI, system-ui, sans-serif",
+    "mono": "JetBrains Mono, Cascadia Mono, Consolas, monospace"
+  }
+}

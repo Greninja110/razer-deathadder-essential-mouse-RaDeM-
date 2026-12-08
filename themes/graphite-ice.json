@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "id": "graphite-ice",
+  "name": "Graphite Ice",
+  "mode": "dark",
+  "colors": {
+    "bg": "#0f1114",
+    "surface1": "#171a1f",
+    "surface2": "#1f232a",
+    "border": "#2c313a",
+    "text": "#e6e9ef",
+    "textMuted": "#8b93a1",
+    "accent": "#7cc4ff",
+    "accentContrast": "#06121c",
+    "hypershift": "#c49bff",
+    "success": "#5fd39a",
+    "warning": "#f2c14e",
+    "danger": "#ff6b6b",
+    "ledGlow": "#9ad7ff"
+  },
+  "radius": 10,
+  "font": {
+    "ui": "Inter, Segoe UI, system-ui, sans-serif",
+    "mono": "JetBrains Mono, Cascadia Mono, Consolas, monospace"
+  }
+}

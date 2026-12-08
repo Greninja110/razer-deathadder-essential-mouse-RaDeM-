@@ -760,6 +760,15 @@ impl Engine {
         Ok(())
     }
 
+    /// Replaces the anti-cheat guard set and re-checks the foreground app.
+    pub fn set_anticheat(&mut self, set: AntiCheatSet) {
+        self.anticheat = set;
+        if let Some(exe) = self.foreground.clone() {
+            self.on_foreground(exe);
+        }
+        self.sync();
+    }
+
     /// Replaces all state with a fresh load from disk (hand edits), keeping the device.
     pub fn reload(&mut self, snap: Snapshot) {
         let device = self.device.take();

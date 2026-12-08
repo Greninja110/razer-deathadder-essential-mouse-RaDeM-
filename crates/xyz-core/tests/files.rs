@@ -139,3 +139,19 @@ fn builtin_anticheat_list_loads() {
     let set = xyz_core::anticheat::builtin().effective(&AntiCheatOverrides::default());
     assert!(set.matches("valorant-win64-shipping.exe"));
 }
+
+#[test]
+fn builtin_themes_are_valid_and_readable() {
+    let themes = xyz_core::theme::builtin_themes();
+    assert_eq!(themes.len(), 7);
+    assert_eq!(themes[0].id, "graphite-ice", "default first");
+    for t in &themes {
+        t.validate().unwrap();
+        assert!(
+            t.contrast_warnings().is_empty(),
+            "{}: {:?}",
+            t.id,
+            t.contrast_warnings()
+        );
+    }
+}

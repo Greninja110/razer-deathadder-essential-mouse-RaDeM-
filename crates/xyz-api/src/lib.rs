@@ -89,6 +89,22 @@ impl ApiState {
         a.len() == b.len() && a.iter().zip(b).fold(0u8, |acc, (x, y)| acc | (x ^ y)) == 0
     }
 
+    /// The data directory, or a 501 error when there is none.
+    pub(crate) fn data_dir(&self) -> ApiResult<&std::path::Path> {
+        self.data_dir.as_deref().ok_or_else(|| {
+            ApiError::new(
+                axum::http::StatusCode::NOT_IMPLEMENTED,
+                "NO_DATA_DIR",
+                "no data directory configured",
+            )
+        })
+    }
+
+    /// Broadcasts an API-level event (one the engine doesn't produce itself).
+    pub(crate) fn emit(&self, event: serde_json::Value) {
+        let _ = self.events.send(Arc::from(event.to_string()));
+    }
+
     pub(crate) fn set_token(&self, token: Arc<str>) {
         *self.token.write().unwrap_or_else(|e| e.into_inner()) = token;
     }

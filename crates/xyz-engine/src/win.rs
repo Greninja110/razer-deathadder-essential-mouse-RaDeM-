@@ -59,6 +59,26 @@ pub fn process_name_of_window(hwnd: HWND) -> Option<String> {
     }
 }
 
+/// Executable names of processes with a visible, titled top-level window, sorted.
+pub fn running_apps() -> Vec<String> {
+    unsafe extern "system" fn each(hwnd: HWND, lparam: LPARAM) -> windows::core::BOOL {
+        let out = &mut *(lparam.0 as *mut Vec<String>);
+        if IsWindowVisible(hwnd).as_bool() && GetWindowTextLengthW(hwnd) > 0 {
+            if let Some(exe) = process_name_of_window(hwnd) {
+                out.push(exe);
+            }
+        }
+        true.into()
+    }
+    let mut out: Vec<String> = Vec::new();
+    unsafe {
+        let _ = EnumWindows(Some(each), LPARAM(&mut out as *mut _ as isize));
+    }
+    out.sort_by_key(|a| a.to_ascii_lowercase());
+    out.dedup_by(|a, b| a.eq_ignore_ascii_case(b));
+    out
+}
+
 unsafe extern "system" fn on_foreground(
     _hook: HWINEVENTHOOK,
     _event: u32,

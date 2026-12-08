@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "id": "oled-black",
+  "name": "OLED Black",
+  "mode": "dark",
+  "colors": {
+    "bg": "#000000",
+    "surface1": "#0a0a0a",
+    "surface2": "#141414",
+    "border": "#262626",
+    "text": "#f2f2f2",
+    "textMuted": "#8c8c8c",
+    "accent": "#4fb3ff",
+    "accentContrast": "#000000",
+    "hypershift": "#c18cff",
+    "success": "#4fd18b",
+    "warning": "#f5c451",
+    "danger": "#ff5a5a",
+    "ledGlow": "#7cc8ff"
+  },
+  "radius": 10,
+  "font": {
+    "ui": "Inter, Segoe UI, system-ui, sans-serif",
+    "mono": "JetBrains Mono, Cascadia Mono, Consolas, monospace"
+  }
+}

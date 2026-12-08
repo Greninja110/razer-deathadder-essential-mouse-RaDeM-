@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "id": "midnight-violet",
+  "name": "Midnight Violet",
+  "mode": "dark",
+  "colors": {
+    "bg": "#100e17",
+    "surface1": "#17141f",
+    "surface2": "#1f1b2a",
+    "border": "#2f2940",
+    "text": "#ebe6f7",
+    "textMuted": "#9a91b3",
+    "accent": "#a98bff",
+    "accentContrast": "#120a24",
+    "hypershift": "#ff8bd1",
+    "success": "#6fdc9f",
+    "warning": "#f3c96b",
+    "danger": "#ff6b86",
+    "ledGlow": "#b9a0ff"
+  },
+  "radius": 10,
+  "font": {
+    "ui": "Inter, Segoe UI, system-ui, sans-serif",
+    "mono": "JetBrains Mono, Cascadia Mono, Consolas, monospace"
+  }
+}

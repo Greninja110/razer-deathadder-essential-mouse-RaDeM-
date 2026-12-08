@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "id": "mint-terminal",
+  "name": "Mint Terminal",
+  "mode": "dark",
+  "colors": {
+    "bg": "#0b100e",
+    "surface1": "#111814",
+    "surface2": "#17211c",
+    "border": "#24332b",
+    "text": "#d8f3e4",
+    "textMuted": "#7fa594",
+    "accent": "#3ee29b",
+    "accentContrast": "#03140c",
+    "hypershift": "#7fd8ff",
+    "success": "#3ee29b",
+    "warning": "#e6d36a",
+    "danger": "#ff6f6f",
+    "ledGlow": "#5cffb0"
+  },
+  "radius": 10,
+  "font": {
+    "ui": "Inter, Segoe UI, system-ui, sans-serif",
+    "mono": "JetBrains Mono, Cascadia Mono, Consolas, monospace"
+  }
+}

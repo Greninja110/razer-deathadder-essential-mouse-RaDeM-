@@ -134,3 +134,23 @@ impl Theme {
             .collect()
     }
 }
+
+/// The built-in themes compiled into the binary (`themes/*.json`), default first.
+pub fn builtin_themes() -> Vec<Theme> {
+    [
+        include_str!("../../../themes/graphite-ice.json"),
+        include_str!("../../../themes/porcelain.json"),
+        include_str!("../../../themes/ember.json"),
+        include_str!("../../../themes/mint-terminal.json"),
+        include_str!("../../../themes/midnight-violet.json"),
+        include_str!("../../../themes/oled-black.json"),
+        include_str!("../../../themes/high-contrast.json"),
+    ]
+    .iter()
+    .map(|t| {
+        let mut theme = Theme::from_json(t).expect("built-in theme is valid");
+        theme.built_in = true;
+        theme
+    })
+    .collect()
+}

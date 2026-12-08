@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "id": "porcelain",
+  "name": "Porcelain",
+  "mode": "light",
+  "colors": {
+    "bg": "#f6f5f2",
+    "surface1": "#ffffff",
+    "surface2": "#eeece7",
+    "border": "#d9d6ce",
+    "text": "#1b1c1e",
+    "textMuted": "#5f6268",
+    "accent": "#1f5fbf",
+    "accentContrast": "#ffffff",
+    "hypershift": "#7a3fd1",
+    "success": "#1e7f4f",
+    "warning": "#9a6700",
+    "danger": "#c62828",
+    "ledGlow": "#4d8ff0"
+  },
+  "radius": 10,
+  "font": {
+    "ui": "Inter, Segoe UI, system-ui, sans-serif",
+    "mono": "JetBrains Mono, Cascadia Mono, Consolas, monospace"
+  }
+}

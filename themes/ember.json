@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "id": "ember",
+  "name": "Ember",
+  "mode": "dark",
+  "colors": {
+    "bg": "#141010",
+    "surface1": "#1c1615",
+    "surface2": "#251d1b",
+    "border": "#3a2c28",
+    "text": "#f1e7e2",
+    "textMuted": "#a8968f",
+    "accent": "#ff7a45",
+    "accentContrast": "#1a0a03",
+    "hypershift": "#ffc857",
+    "success": "#7bd389",
+    "warning": "#ffb347",
+    "danger": "#ff5c5c",
+    "ledGlow": "#ff9966"
+  },
+  "radius": 10,
+  "font": {
+    "ui": "Inter, Segoe UI, system-ui, sans-serif",
+    "mono": "JetBrains Mono, Cascadia Mono, Consolas, monospace"
+  }
+}

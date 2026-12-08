@@ -6,6 +6,7 @@ use axum::{Json, Router};
 use serde::Deserialize;
 use serde_json::{json, Value};
 
+mod apps;
 mod config;
 mod device;
 mod events;
@@ -14,6 +15,7 @@ mod macros;
 mod profiles;
 mod settings;
 mod system;
+mod themes;
 
 /// `?persist=false` makes a change temporary (default: saved).
 #[derive(Deserialize)]
@@ -90,6 +92,20 @@ pub fn router(_state: ApiState) -> Router<ApiState> {
         .route("/v1/device", get(device::info))
         .route("/v1/device/reapply", post(device::reapply))
         .route("/v1/devices/definitions", get(device::definitions))
+        .route("/v1/themes", get(themes::list).post(themes::create))
+        .route("/v1/themes/active", put(themes::set_active))
+        .route(
+            "/v1/themes/{id}",
+            get(themes::get_one)
+                .put(themes::replace)
+                .delete(themes::delete),
+        )
+        .route(
+            "/v1/anticheat",
+            get(apps::get_anticheat).put(apps::set_anticheat),
+        )
+        .route("/v1/apps/running", get(apps::running))
+        .route("/v1/settings/autostart", post(apps::autostart))
         .route("/v1/config", get(config::get_all))
         .route("/v1/config/reload", post(system::reload))
         .route("/v1/token/rotate", post(system::rotate_token))

@@ -59,8 +59,10 @@ pub async fn start() -> TestServer {
 }
 
 pub async fn start_with(configure: impl FnOnce(ApiState) -> ApiState) -> TestServer {
-    let mut settings = Settings::default();
-    settings.active_profile = Some("work".into());
+    let settings = Settings {
+        active_profile: Some("work".into()),
+        ..Default::default()
+    };
     let persist = MemPersist::default();
     let snap = Snapshot {
         settings,
