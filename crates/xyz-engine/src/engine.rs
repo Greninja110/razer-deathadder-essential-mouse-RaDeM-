@@ -142,6 +142,8 @@ pub struct Status {
     pub active_profile: String,
     pub manual_profile: String,
     pub dpi: (u16, u16),
+    /// Active DPI stage (0-based) of the active profile.
+    pub stage: usize,
     pub polling_rate: u16,
     pub foreground: Option<String>,
     pub input_guard: bool,
@@ -288,6 +290,7 @@ impl Engine {
             active_profile: self.active_profile.clone(),
             manual_profile: self.manual_profile.clone(),
             dpi: want.dpi,
+            stage: self.active().performance.active_stage,
             polling_rate: want.poll,
             foreground: self.foreground.clone(),
             input_guard: self.input_guard,

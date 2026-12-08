@@ -8,12 +8,14 @@ use serde_json::{json, Value};
 
 mod apps;
 mod config;
+mod control;
 mod device;
 mod events;
 mod input;
 mod macros;
 mod profiles;
 mod settings;
+mod stats;
 mod system;
 mod themes;
 
@@ -70,6 +72,20 @@ pub fn router(_state: ApiState) -> Router<ApiState> {
         .route("/v1/lighting/{zone}", put(input::set_zone))
         // macros
         .route("/v1/macros", get(macros::list).post(macros::create))
+        .route("/v1/macros/record/start", post(control::record_start))
+        .route("/v1/macros/record/stop", post(control::record_stop))
+        .route("/v1/macros/{id}/run", post(control::run_macro))
+        .route("/v1/macros/{id}/stop", post(control::stop_macro))
+        // input control
+        .route("/v1/input", get(control::status))
+        .route("/v1/actions/execute", post(control::execute))
+        .route("/v1/remap/pause", post(control::pause))
+        .route("/v1/remap/resume", post(control::resume))
+        .route("/v1/panic", post(control::panic))
+        // statistics
+        .route("/v1/stats", get(stats::query).delete(stats::clear))
+        .route("/v1/stats/summary", get(stats::summary))
+        .route("/v1/stats/export", get(stats::export))
         .route(
             "/v1/macros/{id}",
             get(macros::get_one)

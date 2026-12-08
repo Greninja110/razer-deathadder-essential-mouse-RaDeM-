@@ -15,6 +15,7 @@ xyz-brand = { workspace = true }
 xyz-core = { workspace = true }
 xyz-engine = { workspace = true }
 xyz-api = { workspace = true }
+xyz-stats = { workspace = true }
 xyz-proto = { workspace = true }
 serde_json = { workspace = true }
 tracing = { workspace = true }
@@ -22,4 +23,4 @@ tracing-subscriber = { version = "0.3", default-features = false, features = ["f
 tracing-appender = "0.2"
 
 [target.'cfg(windows)'.dependencies]
-windows = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Threading", "Win32_Security"] }
+windows = { version = "0.61", features = ["Win32_Foundation", "Win32_System_Threading", "Win32_Security", "Win32_System_Time"] }

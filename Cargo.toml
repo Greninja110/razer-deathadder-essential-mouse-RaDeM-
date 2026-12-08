@@ -15,6 +15,7 @@ xyz-core = { path = "crates/xyz-core" }
 xyz-engine = { path = "crates/xyz-engine" }
 xyz-api = { path = "crates/xyz-api" }
 xyz-client = { path = "crates/xyz-client" }
+xyz-stats = { path = "crates/xyz-stats" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"
@@ -22,3 +23,14 @@ toml = "0.8"
 tracing = "0.1"
 schemars = "1"
 hidapi = { version = "2", default-features = false, features = ["windows-native"] }
+
+# Keep target/ small (this machine's D: drive is nearly full).
+[profile.dev]
+incremental = false
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
+
+[profile.release]
+strip = "debuginfo"

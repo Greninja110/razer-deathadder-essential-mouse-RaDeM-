@@ -14,6 +14,10 @@ use windows::Win32::System::Threading::{
 };
 use windows::Win32::UI::Accessibility::{SetWinEventHook, HWINEVENTHOOK};
 use windows::Win32::UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO};
+use windows::Win32::UI::Input::{
+    GetRawInputData, GetRawInputDeviceInfoW, RegisterRawInputDevices, HRAWINPUT, RAWINPUT,
+    RAWINPUTDEVICE, RAWINPUTHEADER, RIDEV_INPUTSINK, RIDI_DEVICENAME, RID_INPUT, RIM_TYPEMOUSE,
+};
 use windows::Win32::UI::WindowsAndMessaging::*;
 
 /// GUID_DEVINTERFACE_HID
@@ -31,6 +35,93 @@ struct Ctx {
 }
 
 static CTX: OnceLock<Ctx> = OnceLock::new();
+
+/// One Raw Input report from a Razer mouse (sensor counts and button transitions).
+#[derive(Debug, Clone, Copy, Default)]
+pub struct RawMouse {
+    pub dx: i32,
+    pub dy: i32,
+    /// RI_MOUSE_* button flags.
+    pub buttons: u16,
+    /// Wheel delta (multiples of 120), when `buttons` has RI_MOUSE_WHEEL.
+    pub wheel: i16,
+}
+
+type RawHandler = Box<dyn Fn(RawMouse) + Send + Sync>;
+static RAW: OnceLock<RawHandler> = OnceLock::new();
+static PANIC: OnceLock<Box<dyn Fn() + Send + Sync>> = OnceLock::new();
+
+/// Receives raw reports from Razer mice (for statistics). Set before [`run`].
+pub fn set_raw_mouse_handler(f: impl Fn(RawMouse) + Send + Sync + 'static) {
+    let _ = RAW.set(Box::new(f));
+}
+
+/// Called on Ctrl+Alt+Pause (fixed safety combo). Set before [`run`].
+pub fn set_panic_handler(f: impl Fn() + Send + Sync + 'static) {
+    let _ = PANIC.set(Box::new(f));
+}
+
+const PANIC_HOTKEY: i32 = 1;
+const PANIC_HOTKEY_CANCEL: i32 = 2;
+
+fn is_razer(device: HANDLE) -> bool {
+    use std::collections::HashMap;
+    use std::sync::Mutex;
+    static CACHE: OnceLock<Mutex<HashMap<isize, bool>>> = OnceLock::new();
+    let cache = CACHE.get_or_init(Default::default);
+    let key = device.0 as isize;
+    if let Some(v) = cache.lock().unwrap_or_else(|e| e.into_inner()).get(&key) {
+        return *v;
+    }
+    let mut len = 0u32;
+    let name = unsafe {
+        GetRawInputDeviceInfoW(Some(device), RIDI_DEVICENAME, None, &mut len);
+        let mut buf = vec![0u16; len as usize + 1];
+        let got = GetRawInputDeviceInfoW(
+            Some(device),
+            RIDI_DEVICENAME,
+            Some(buf.as_mut_ptr() as _),
+            &mut len,
+        );
+        if got == u32::MAX {
+            String::new()
+        } else {
+            String::from_utf16_lossy(&buf).to_ascii_uppercase()
+        }
+    };
+    let razer = name.contains("VID_1532");
+    cache
+        .lock()
+        .unwrap_or_else(|e| e.into_inner())
+        .insert(key, razer);
+    razer
+}
+
+unsafe fn on_raw_input(lparam: LPARAM) {
+    let Some(handler) = RAW.get() else { return };
+    let mut raw = RAWINPUT::default();
+    let mut size = std::mem::size_of::<RAWINPUT>() as u32;
+    let got = GetRawInputData(
+        HRAWINPUT(lparam.0 as _),
+        RID_INPUT,
+        Some(&mut raw as *mut _ as *mut _),
+        &mut size,
+        std::mem::size_of::<RAWINPUTHEADER>() as u32,
+    );
+    if got == u32::MAX || raw.header.dwType != RIM_TYPEMOUSE.0 || !is_razer(raw.header.hDevice) {
+        return;
+    }
+    let m = raw.data.mouse;
+    let relative = m.usFlags.0 & 0x01 == 0; // MOUSE_MOVE_ABSOLUTE
+    let flags = m.Anonymous.Anonymous.usButtonFlags;
+    let data = m.Anonymous.Anonymous.usButtonData;
+    handler(RawMouse {
+        dx: if relative { m.lLastX } else { 0 },
+        dy: if relative { m.lLastY } else { 0 },
+        buttons: flags,
+        wheel: data as i16,
+    });
+}
 /// Thread running the message loop (0 = not running).
 static LOOP_THREAD: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
 
@@ -141,6 +232,16 @@ unsafe extern "system" fn wndproc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: 
             ctx().handle.input_async(Input::IdleSeconds(idle_seconds()));
             LRESULT(0)
         }
+        WM_INPUT => {
+            on_raw_input(lparam);
+            DefWindowProcW(hwnd, msg, wparam, lparam)
+        }
+        WM_HOTKEY if wparam.0 as i32 == PANIC_HOTKEY || wparam.0 as i32 == PANIC_HOTKEY_CANCEL => {
+            if let Some(f) = PANIC.get() {
+                f();
+            }
+            LRESULT(0)
+        }
         WM_QUERYENDSESSION => LRESULT(1),
         WM_ENDSESSION => {
             ctx().handle.stop();
@@ -211,6 +312,32 @@ pub fn run(
             WINEVENT_OUTOFCONTEXT,
         );
         SetTimer(Some(hwnd), IDLE_TIMER, IDLE_POLL_MS, None);
+
+        if RAW.get().is_some() {
+            let dev = RAWINPUTDEVICE {
+                usUsagePage: 0x01,
+                usUsage: 0x02,
+                dwFlags: RIDEV_INPUTSINK,
+                hwndTarget: hwnd,
+            };
+            if let Err(e) =
+                RegisterRawInputDevices(&[dev], std::mem::size_of::<RAWINPUTDEVICE>() as u32)
+            {
+                tracing::warn!("raw input (stats) unavailable: {e}");
+            }
+        }
+        if PANIC.get().is_some() {
+            use windows::Win32::UI::Input::KeyboardAndMouse::{
+                RegisterHotKey, MOD_ALT, MOD_CONTROL, MOD_NOREPEAT, VK_CANCEL, VK_PAUSE,
+            };
+            // Ctrl+Pause arrives as VK_CANCEL on most keyboards; register both.
+            let mods = MOD_CONTROL | MOD_ALT | MOD_NOREPEAT;
+            let a = RegisterHotKey(Some(hwnd), PANIC_HOTKEY, mods, VK_PAUSE.0 as u32);
+            let b = RegisterHotKey(Some(hwnd), PANIC_HOTKEY_CANCEL, mods, VK_CANCEL.0 as u32);
+            if a.is_err() && b.is_err() {
+                tracing::warn!("panic combo Ctrl+Alt+Pause could not be registered");
+            }
+        }
 
         // Report the window focused right now.
         if let Some(exe) = process_name_of_window(GetForegroundWindow()) {

@@ -351,6 +351,110 @@ pub const ROUTES: &[Route] = &[
         None,
     ),
     (
+        "post",
+        "/v1/macros/record/start",
+        "Macros",
+        "Start recording keys and mouse buttons",
+        None,
+        None,
+    ),
+    (
+        "post",
+        "/v1/macros/record/stop",
+        "Macros",
+        "Stop recording; returns {steps}",
+        None,
+        None,
+    ),
+    (
+        "post",
+        "/v1/macros/{id}/run",
+        "Macros",
+        "Run a macro now",
+        None,
+        None,
+    ),
+    (
+        "post",
+        "/v1/macros/{id}/stop",
+        "Macros",
+        "Stop a running macro (releases its keys)",
+        None,
+        None,
+    ),
+    (
+        "get",
+        "/v1/input",
+        "Input",
+        "Remap state: paused, guard, running macros, recording",
+        None,
+        None,
+    ),
+    (
+        "post",
+        "/v1/actions/execute",
+        "Input",
+        "Run any action now",
+        Some("Action"),
+        None,
+    ),
+    (
+        "post",
+        "/v1/remap/pause",
+        "Input",
+        "Pause all remapping",
+        None,
+        None,
+    ),
+    (
+        "post",
+        "/v1/remap/resume",
+        "Input",
+        "Resume remapping",
+        None,
+        None,
+    ),
+    (
+        "post",
+        "/v1/panic",
+        "Input",
+        "Release all keys, stop macros, pause remapping",
+        None,
+        None,
+    ),
+    (
+        "get",
+        "/v1/stats",
+        "Stats",
+        "Counters (?from&to ms, groupBy=hour|day|week|month|app|profile|button|stage, tz minutes)",
+        None,
+        None,
+    ),
+    (
+        "delete",
+        "/v1/stats",
+        "Stats",
+        "Delete all statistics (?confirm=true)",
+        None,
+        None,
+    ),
+    (
+        "get",
+        "/v1/stats/summary",
+        "Stats",
+        "Today, last 7 days and all-time totals (?tz)",
+        None,
+        None,
+    ),
+    (
+        "get",
+        "/v1/stats/export",
+        "Stats",
+        "Download everything (?format=csv|json)",
+        None,
+        None,
+    ),
+    (
         "get",
         "/v1/settings",
         "Settings",
@@ -508,6 +612,7 @@ fn components() -> Map<String, Value> {
     g.subschema_for::<xyz_core::theme::Theme>();
     g.subschema_for::<xyz_core::anticheat::AntiCheatOverrides>();
     g.subschema_for::<xyz_proto::device_def::DeviceDef>();
+    g.subschema_for::<xyz_core::action::Action>();
     g.take_definitions(true)
 }
 

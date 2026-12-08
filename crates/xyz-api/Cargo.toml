@@ -11,6 +11,7 @@ xyz-brand = { workspace = true }
 xyz-core = { workspace = true }
 xyz-engine = { workspace = true }
 xyz-proto = { workspace = true }
+xyz-stats = { workspace = true }
 axum = { version = "0.8", default-features = false, features = ["http1", "json", "query", "tokio", "ws"] }
 tokio = { version = "1", features = ["rt", "net", "sync", "macros", "time"] }
 futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }

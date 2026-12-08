@@ -56,6 +56,13 @@ const NAMED: &[&str] = &[
     "BrowserForward",
     "BrowserRefresh",
     "BrowserHome",
+    "VolumeUp",
+    "VolumeDown",
+    "VolumeMute",
+    "MediaPlayPause",
+    "MediaStop",
+    "MediaNext",
+    "MediaPrev",
 ];
 
 /// True if `name` is a key this app understands.

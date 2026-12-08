@@ -29,6 +29,8 @@ pub struct ApiState {
     pub(crate) data_dir: Option<std::path::PathBuf>,
     pub(crate) token_file: Option<std::path::PathBuf>,
     pub(crate) shutdown: Option<Arc<dyn Fn() + Send + Sync>>,
+    pub(crate) input: Option<Arc<xyz_engine::input::InputSystem>>,
+    pub(crate) stats: Option<Arc<xyz_stats::StatsService>>,
 }
 
 /// A new random API token (256 bits, hex).
@@ -59,7 +61,29 @@ impl ApiState {
             data_dir: None,
             token_file: None,
             shutdown: None,
+            input: None,
+            stats: None,
         }
+    }
+
+    pub fn engine_handle(&self) -> EngineHandle {
+        self.engine.clone()
+    }
+
+    /// Enables the input endpoints (actions, macros, pause/panic); forwards input events.
+    pub fn with_input(mut self, input: Arc<xyz_engine::input::InputSystem>) -> Self {
+        let tx = self.events.clone();
+        input.set_event_sink(move |v| {
+            let _ = tx.send(Arc::from(v.to_string()));
+        });
+        self.input = Some(input);
+        self
+    }
+
+    /// Enables the statistics endpoints.
+    pub fn with_stats(mut self, stats: Arc<xyz_stats::StatsService>) -> Self {
+        self.stats = Some(stats);
+        self
     }
 
     /// Data directory, for `POST /v1/config/reload`.
@@ -105,7 +129,7 @@ impl ApiState {
     }
 
     /// Broadcasts an API-level event (one the engine doesn't produce itself).
-    pub(crate) fn emit(&self, event: serde_json::Value) {
+    pub fn emit(&self, event: serde_json::Value) {
         let _ = self.events.send(Arc::from(event.to_string()));
     }
 

@@ -10,8 +10,10 @@ use xyz_api::{ApiServer, ApiState};
 use xyz_core::anticheat::{self, AntiCheatOverrides};
 use xyz_core::settings::Api;
 use xyz_engine::hotplug::Hotplug;
+use xyz_engine::input::{InputSystem, Trigger};
 use xyz_engine::store::FileStore;
 use xyz_engine::{runtime, Engine};
+use xyz_stats::{StatsService, StatsStore};
 
 fn data_dir() -> PathBuf {
     let args: Vec<String> = std::env::args().collect();
@@ -71,6 +73,155 @@ fn sync_firewall(api: &Api) {
     let _ = api;
 }
 
+fn start_input(handle: &xyz_engine::EngineHandle) -> Arc<InputSystem> {
+    #[cfg(windows)]
+    let injector: Box<dyn xyz_engine::input::Injector> =
+        Box::new(xyz_engine::input::win::SendInputInjector);
+    #[cfg(not(windows))]
+    let injector: Box<dyn xyz_engine::input::Injector> =
+        Box::new(xyz_engine::input::FakeInjector::default());
+    let h = handle.clone();
+    let input = InputSystem::new(injector, move |i| h.input_async(i));
+    handle.set_remap_sink({
+        let input = input.clone();
+        move |view| input.set_view(view)
+    });
+    #[cfg(windows)]
+    {
+        if let Err(e) = xyz_engine::input::win::start(input.clone()) {
+            tracing::error!("input hook: {e}");
+        }
+        let i2 = input.clone();
+        xyz_engine::win::set_panic_handler(move || {
+            tracing::warn!("panic combo pressed: releasing keys, pausing remapping");
+            i2.panic();
+        });
+    }
+    input
+}
+
+fn now_ms() -> u64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map_or(0, |d| d.as_millis() as u64)
+}
+
+fn start_stats(
+    data: &std::path::Path,
+    handle: &xyz_engine::EngineHandle,
+    input: &Arc<InputSystem>,
+) -> Arc<StatsService> {
+    let store = match StatsStore::open(&data.join("stats.db")) {
+        Ok(s) => s,
+        Err(e) => {
+            tracing::error!("stats database: {e}; using a temporary one");
+            StatsStore::open(&std::env::temp_dir().join(format!("{}-stats.db", xyz_brand::SLUG)))
+                .expect("temporary stats database")
+        }
+    };
+    let enabled = handle.call(|e| e.settings().stats.enabled).unwrap_or(true);
+    let stats = Arc::new(StatsService::new(store, enabled));
+    {
+        let s = stats.clone();
+        input.set_trigger_sink(move |t| {
+            let now = now_ms();
+            s.with(|c| match t {
+                Trigger::Remap(b) => c.remap(b.name(), now),
+                Trigger::Macro(id) => c.macro_run(&id, now),
+            })
+        });
+    }
+    #[cfg(windows)]
+    {
+        let s = stats.clone();
+        xyz_engine::win::set_raw_mouse_handler(move |m| {
+            let now = now_ms();
+            s.with(|c| {
+                const DOWN: [(u16, &str); 5] = [
+                    (0x0001, "left"),
+                    (0x0004, "right"),
+                    (0x0010, "middle"),
+                    (0x0040, "back"),
+                    (0x0100, "forward"),
+                ];
+                for (flag, name) in DOWN {
+                    if m.buttons & flag != 0 {
+                        c.click(name, now);
+                    }
+                }
+                if m.buttons & 0x0400 != 0 && m.wheel != 0 {
+                    let notches = (m.wheel.unsigned_abs() as u32 / 120).max(1);
+                    c.wheel(m.wheel > 0, notches, now);
+                }
+                if m.dx != 0 || m.dy != 0 {
+                    c.movement(m.dx, m.dy, now);
+                }
+            })
+        });
+    }
+    stats
+}
+
+/// Every second: update the stats context, count in-use time, send `stats.tick`;
+/// every 5 minutes: write counters to the database.
+fn start_stats_ticker(stats: Arc<StatsService>, handle: xyz_engine::EngineHandle, state: ApiState) {
+    std::thread::Builder::new()
+        .name("stats-tick".into())
+        .spawn(move || {
+            let mut since_flush = 0u32;
+            loop {
+                std::thread::sleep(std::time::Duration::from_secs(1));
+                let Ok((status, cfg)) = handle.call(|e| (e.status(), e.settings().stats.clone()))
+                else {
+                    return;
+                };
+                let now = now_ms();
+                stats.with(|c| {
+                    c.set_enabled(cfg.enabled);
+                    c.set_per_app(cfg.per_app);
+                    c.set_context(xyz_stats::Context {
+                        profile: status.active_profile.clone(),
+                        app: status.foreground.clone(),
+                        dpi: status.dpi.0,
+                        stage: Some(status.stage),
+                    });
+                    c.tick(now);
+                });
+                if cfg.enabled {
+                    state.emit(stats.live(now, local_offset_minutes()));
+                }
+                since_flush += 1;
+                if since_flush >= 300 {
+                    since_flush = 0;
+                    if let Err(e) = stats.flush() {
+                        tracing::warn!("stats flush: {e}");
+                    }
+                }
+            }
+        })
+        .expect("spawn stats ticker");
+}
+
+/// Local time-zone offset from UTC in minutes.
+fn local_offset_minutes() -> i32 {
+    #[cfg(windows)]
+    unsafe {
+        use windows::Win32::System::Time::{GetTimeZoneInformation, TIME_ZONE_INFORMATION};
+        let mut tz = TIME_ZONE_INFORMATION::default();
+        let id = GetTimeZoneInformation(&mut tz);
+        // 2 = daylight time in effect
+        let bias = tz.Bias
+            + if id == 2 {
+                tz.DaylightBias
+            } else {
+                tz.StandardBias
+            };
+        -bias
+    }
+    #[cfg(not(windows))]
+    0
+}
+
 fn request_quit() {
     tracing::info!("shutdown requested through the API");
     #[cfg(windows)]
@@ -126,7 +277,12 @@ fn main() {
     // Local API (+ optional LAN), following port changes live.
     let token_file = data.join("token");
     let token = load_or_create_token(&token_file);
+    // Input remapping (hook + SendInput) and usage statistics.
+    let input = start_input(&handle);
+    let stats = start_stats(&data, &handle, &input);
     let state = ApiState::new(handle.clone(), Arc::from(token.as_str()))
+        .with_input(input.clone())
+        .with_stats(stats.clone())
         .with_data_dir(data.clone())
         .with_log_dir(logs.clone())
         .with_token_file(token_file)
@@ -147,6 +303,7 @@ fn main() {
             None
         }
     };
+    start_stats_ticker(stats.clone(), handle.clone(), state.clone());
     let _watcher = match ConfigWatcher::start(state) {
         Ok(w) => Some(w),
         Err(e) => {
@@ -189,6 +346,10 @@ fn main() {
         tracing::error!("watchers failed: {e}");
     }
 
+    input.panic(); // release anything still held before exiting
+    if let Err(e) = stats.flush() {
+        tracing::warn!("stats flush: {e}");
+    }
     handle.stop();
     let _ = join.join();
     tracing::info!("engine stopped");
