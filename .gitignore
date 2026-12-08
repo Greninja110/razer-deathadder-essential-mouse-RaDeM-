@@ -1,0 +1,7 @@
+/target/
+**/node_modules/
+**/dist/
+apps/xyz-studio/src-tauri/gen/
+*.log
+.env
+.claude/settings.local.json

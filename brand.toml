@@ -1,0 +1,6 @@
+# The ONE place the application's name lives.
+# After editing, run:  cargo xtask rebrand
+name       = "xyz"           # display name: window titles, Start menu, API "server" header
+slug       = "xyz"           # exe prefix, %APPDATA% folder, task name, firewall rule name
+identifier = "com.xyz.app"   # Tauri bundle identifier
+repository = ""              # e.g. https://github.com/<you>/xyz  (used by the update checker)
