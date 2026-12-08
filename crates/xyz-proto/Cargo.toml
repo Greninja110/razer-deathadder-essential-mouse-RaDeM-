@@ -12,4 +12,6 @@ hid = ["dep:hidapi"]
 
 [dependencies]
 thiserror = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
 hidapi = { workspace = true, optional = true }
