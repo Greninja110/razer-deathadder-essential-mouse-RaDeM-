@@ -9,7 +9,7 @@
           }
         },
         "port": {
-          "default": 47821,
+          "default": 29821,
           "format": "uint16",
           "maximum": 65535,
           "minimum": 0,
@@ -89,7 +89,7 @@
         "lan": {
           "enabled": false
         },
-        "port": 47821
+        "port": 29821
       }
     },
     "appLinks": {

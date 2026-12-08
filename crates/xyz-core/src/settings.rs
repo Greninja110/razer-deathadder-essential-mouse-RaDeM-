@@ -4,7 +4,7 @@ use crate::validate::is_valid_id;
 use serde::{Deserialize, Serialize};
 
 pub const SETTINGS_VERSION: u32 = 1;
-pub const DEFAULT_PORT: u16 = 47821;
+pub const DEFAULT_PORT: u16 = 29821;
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, Default, schemars::JsonSchema)]
 #[serde(rename_all = "camelCase", default)]

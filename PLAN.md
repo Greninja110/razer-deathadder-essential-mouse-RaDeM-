@@ -205,7 +205,7 @@ v1 ships `0x0098` as **tested**, and `0x006E` and `0x0071` as **experimental**, 
   "fallbackProfile": "productive",
   "startWithWindows": true,
   "activeTheme": "graphite-ice",
-  "api": { "port": 47821, "lan": { "enabled": false } },
+  "api": { "port": 29821, "lan": { "enabled": false } },
   "stats": { "enabled": true, "perApp": true },
   "updates": { "checkDaily": true },
   "appLinks": [ { "exe": "code.exe", "profile": "productive" } ],
@@ -369,7 +369,7 @@ Rules for these files:
 ## 9. API (`xyz-api`)
 
 ### Transport & security
-- **Local:** always listens on `127.0.0.1:<port>`. The port (default **47821**) is set in Settings. A port change restarts the server live. If the new port is taken, the engine keeps the old port and returns an error.
+- **Local:** always listens on `127.0.0.1:<port>`. The port (default **29821**, chosen outside WSL mirrored-networking's reserved range 44620–48715 and the Windows dynamic range 49152+) is set in Settings. A port change restarts the server live. If the new port is taken, the engine keeps the old port and returns an error.
 - **LAN (opt-in, off by default):** when enabled, the engine also listens on `0.0.0.0:<port>` and creates a Windows Firewall rule **for Private networks only**, which is removed when LAN is disabled. Plain HTTP in v1. No mDNS discovery (you type the PC's IP).
 - **Auth:** `Authorization: Bearer <token>` on every endpoint except `/v1/health`. LAN requests always need the token. `xyz token show|rotate`.
 - **Browser protection:**

@@ -66,14 +66,14 @@ async fn dns_rebinding_hosts_are_rejected() {
     let s = common::start().await;
     let r = s
         .get("/v1/status")
-        .header("Host", "attacker.example:47821")
+        .header("Host", "attacker.example:29821")
         .send()
         .await
         .unwrap();
     assert_eq!(r.status(), StatusCode::FORBIDDEN);
     let r = s
         .get("/v1/status")
-        .header("Host", "localhost:47821")
+        .header("Host", "localhost:29821")
         .send()
         .await
         .unwrap();

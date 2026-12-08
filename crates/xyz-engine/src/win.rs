@@ -31,6 +31,8 @@ struct Ctx {
 }
 
 static CTX: OnceLock<Ctx> = OnceLock::new();
+/// Thread running the message loop (0 = not running).
+static LOOP_THREAD: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(0);
 
 fn ctx() -> &'static Ctx {
     CTX.get().expect("watchers initialised")
@@ -215,6 +217,10 @@ pub fn run(
             ctx().handle.input_async(Input::Foreground { exe });
         }
 
+        LOOP_THREAD.store(
+            windows::Win32::System::Threading::GetCurrentThreadId(),
+            std::sync::atomic::Ordering::SeqCst,
+        );
         let mut msg = MSG::default();
         while GetMessageW(&mut msg, None, 0, 0).as_bool() {
             let _ = TranslateMessage(&msg);
@@ -224,7 +230,12 @@ pub fn run(
     Ok(())
 }
 
-/// Ends the message loop started by [`run`] (call from the same thread or post WM_QUIT).
+/// Ends the message loop started by [`run`]; safe to call from any thread.
 pub fn quit() {
-    unsafe { PostQuitMessage(0) };
+    let tid = LOOP_THREAD.load(std::sync::atomic::Ordering::SeqCst);
+    if tid != 0 {
+        unsafe {
+            let _ = PostThreadMessageW(tid, WM_QUIT, WPARAM(0), LPARAM(0));
+        }
+    }
 }

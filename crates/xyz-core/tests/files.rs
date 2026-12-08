@@ -7,7 +7,7 @@ use xyz_core::theme::{contrast_ratio, Theme};
 #[test]
 fn settings_defaults_and_validation() {
     let s = Settings::from_json(r#"{ "version": 1 }"#).unwrap();
-    assert_eq!(s.api.port, 47821);
+    assert_eq!(s.api.port, 29821);
     assert!(!s.api.lan.enabled, "LAN is off by default");
     assert!(s.stats.enabled && s.stats.per_app);
     assert!(s.updates.check_daily);

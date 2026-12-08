@@ -558,7 +558,7 @@ pub fn spec() -> Value {
                 `?persist=false` for temporary changes.",
             "license": { "name": "MIT" },
         },
-        "servers": [{ "url": "http://127.0.0.1:47821" }],
+        "servers": [{ "url": format!("http://127.0.0.1:{}", xyz_core::settings::DEFAULT_PORT) }],
         "security": [{ "bearer": [] }],
         "paths": paths,
         "components": {

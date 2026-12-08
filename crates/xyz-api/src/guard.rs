@@ -90,13 +90,13 @@ mod tests {
 
     #[test]
     fn hosts() {
-        assert!(host_allowed("localhost:47821", "pc"));
-        assert!(host_allowed("127.0.0.1:47821", "pc"));
-        assert!(host_allowed("192.168.1.20:47821", "pc"));
-        assert!(host_allowed("[::1]:47821", "pc"));
-        assert!(host_allowed("PC:47821", "pc"));
+        assert!(host_allowed("localhost:29821", "pc"));
+        assert!(host_allowed("127.0.0.1:29821", "pc"));
+        assert!(host_allowed("192.168.1.20:29821", "pc"));
+        assert!(host_allowed("[::1]:29821", "pc"));
+        assert!(host_allowed("PC:29821", "pc"));
         assert!(host_allowed("pc.local", "pc"));
-        assert!(!host_allowed("attacker.example:47821", "pc"));
+        assert!(!host_allowed("attacker.example:29821", "pc"));
         assert!(!host_allowed("", "pc"));
         assert!(!host_allowed("localhost.attacker.example", "pc"));
     }

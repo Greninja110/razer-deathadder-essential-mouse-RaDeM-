@@ -68,9 +68,9 @@ pub fn sync(app_name: &str, lan: bool, port: u16) -> std::io::Result<()> {
 mod tests {
     #[test]
     fn rule_is_private_only_and_port_scoped() {
-        let a = super::add_args("xyz API (LAN)", 47821, r"C:\x\xyz-engine.exe");
+        let a = super::add_args("xyz API (LAN)", 29821, r"C:\x\xyz-engine.exe");
         assert!(a.contains(&"profile=private".to_string()));
-        assert!(a.contains(&"localport=47821".to_string()));
+        assert!(a.contains(&"localport=29821".to_string()));
         assert!(a.contains(&"name=xyz API (LAN)".to_string()));
         assert!(a.contains(&r"program=C:\x\xyz-engine.exe".to_string()));
     }
