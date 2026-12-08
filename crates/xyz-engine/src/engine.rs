@@ -3,11 +3,13 @@
 use crate::persist::Persist;
 use serde::Serialize;
 use std::collections::BTreeMap;
-use xyz_core::action::SensitivityOp;
+use xyz_core::action::{Action, SensitivityOp};
 use xyz_core::anticheat::AntiCheatSet;
 use xyz_core::macros::Macro;
+use xyz_core::profile::{Button, Layer};
 use xyz_core::profile::{Effect, Profile, ZoneLighting};
 use xyz_core::settings::Settings;
+use xyz_core::validate::{is_valid_id, validate_profile};
 use xyz_proto::device::{Device, DeviceError, EffectKind, Timing};
 use xyz_proto::device_def::{builtin_devices, DeviceDef, Status as DefStatus};
 use xyz_proto::report::ProtoError;
@@ -90,6 +92,21 @@ pub enum Event {
     LightingAutoOff { off: bool },
     #[serde(rename = "inputGuard.engaged")]
     InputGuard { engaged: bool, exe: Option<String> },
+    #[serde(rename = "profile.created")]
+    ProfileCreated { id: String },
+    #[serde(rename = "profile.updated")]
+    ProfileUpdated { id: String },
+    #[serde(rename = "profile.deleted")]
+    ProfileDeleted { id: String },
+    #[serde(rename = "macro.changed")]
+    MacroChanged { id: String },
+    #[serde(rename = "settings.changed")]
+    SettingsChanged,
+    /// Port or LAN changed: the API server must restart.
+    #[serde(rename = "settings.apiChanged")]
+    ApiSettingsChanged,
+    #[serde(rename = "config.reloaded")]
+    ConfigReloaded,
     #[serde(rename = "error")]
     Error { message: String },
 }
@@ -102,6 +119,10 @@ pub enum EngineError {
     UnknownZone(String),
     #[error("invalid request: {0}")]
     Invalid(String),
+    #[error("not found: {0}")]
+    NotFound(String),
+    #[error("conflict: {0}")]
+    Conflict(String),
     #[error("could not save: {0}")]
     Io(#[from] std::io::Error),
 }
@@ -531,6 +552,201 @@ impl Engine {
         }
         self.sync();
         Ok(())
+    }
+
+    fn validate(&self, p: &Profile) -> Result<(), EngineError> {
+        validate_profile(p, &self.validation_def()).map_err(|e| EngineError::Invalid(e.to_string()))
+    }
+
+    /// Adds a new profile.
+    pub fn create_profile(&mut self, p: Profile) -> Result<(), EngineError> {
+        if self.profiles.contains_key(&p.id) {
+            return Err(EngineError::Conflict(format!(
+                "profile {:?} already exists",
+                p.id
+            )));
+        }
+        self.validate(&p)?;
+        self.persist.save_profile(&p)?;
+        self.events.push(Event::ProfileCreated { id: p.id.clone() });
+        self.profiles.insert(p.id.clone(), p);
+        Ok(())
+    }
+
+    /// Replaces an existing profile; applies it at once if it is active.
+    pub fn update_profile(&mut self, p: Profile) -> Result<(), EngineError> {
+        if !self.profiles.contains_key(&p.id) {
+            return Err(EngineError::UnknownProfile(p.id));
+        }
+        self.validate(&p)?;
+        self.persist.save_profile(&p)?;
+        let id = p.id.clone();
+        self.profiles.insert(id.clone(), p);
+        if id == self.active_profile {
+            self.clear_overrides();
+            self.sync();
+        }
+        self.events.push(Event::ProfileUpdated { id });
+        Ok(())
+    }
+
+    pub fn delete_profile(&mut self, id: &str) -> Result<(), EngineError> {
+        if !self.profiles.contains_key(id) {
+            return Err(EngineError::UnknownProfile(id.into()));
+        }
+        if self.profiles.len() == 1 {
+            return Err(EngineError::Conflict(
+                "cannot delete the last profile".into(),
+            ));
+        }
+        self.persist.delete_profile(id)?;
+        self.profiles.remove(id);
+        if self.manual_profile == id || self.active_profile == id {
+            let next = self
+                .settings
+                .fallback_profile
+                .clone()
+                .filter(|f| self.profiles.contains_key(f))
+                .unwrap_or_else(|| self.profiles.keys().next().expect("one left").clone());
+            if self.manual_profile == id {
+                self.manual_profile = next.clone();
+                self.settings.active_profile = Some(next.clone());
+                self.persist.save_settings(&self.settings)?;
+            }
+            if self.active_profile == id {
+                self.switch_to(&next, false);
+                self.sync();
+            }
+        }
+        self.events.push(Event::ProfileDeleted { id: id.into() });
+        Ok(())
+    }
+
+    pub fn duplicate_profile(
+        &mut self,
+        id: &str,
+        new_id: &str,
+        new_name: &str,
+    ) -> Result<Profile, EngineError> {
+        let mut p = self
+            .profiles
+            .get(id)
+            .cloned()
+            .ok_or_else(|| EngineError::UnknownProfile(id.into()))?;
+        if !is_valid_id(new_id) {
+            return Err(EngineError::Invalid(format!("invalid id {new_id:?}")));
+        }
+        p.id = new_id.into();
+        p.name = new_name.into();
+        self.create_profile(p.clone())?;
+        Ok(p)
+    }
+
+    pub fn set_binding(
+        &mut self,
+        id: &str,
+        layer: Layer,
+        button: Button,
+        action: Action,
+    ) -> Result<(), EngineError> {
+        let mut p = self
+            .profiles
+            .get(id)
+            .cloned()
+            .ok_or_else(|| EngineError::UnknownProfile(id.into()))?;
+        p.bindings.set(layer, button, action);
+        self.update_profile(p)
+    }
+
+    pub fn remove_binding(
+        &mut self,
+        id: &str,
+        layer: Layer,
+        button: Button,
+    ) -> Result<(), EngineError> {
+        let mut p = self
+            .profiles
+            .get(id)
+            .cloned()
+            .ok_or_else(|| EngineError::UnknownProfile(id.into()))?;
+        p.bindings.remove(layer, button);
+        self.update_profile(p)
+    }
+
+    pub fn macro_(&self, id: &str) -> Option<&Macro> {
+        self.macros.get(id)
+    }
+
+    /// Creates or replaces a macro.
+    pub fn save_macro(&mut self, m: Macro) -> Result<(), EngineError> {
+        m.validate()
+            .map_err(|e| EngineError::Invalid(e.to_string()))?;
+        self.persist.save_macro(&m)?;
+        self.events.push(Event::MacroChanged { id: m.id.clone() });
+        self.macros.insert(m.id.clone(), m);
+        Ok(())
+    }
+
+    pub fn delete_macro(&mut self, id: &str) -> Result<(), EngineError> {
+        if self.macros.remove(id).is_none() {
+            return Err(EngineError::NotFound(format!("macro {id:?}")));
+        }
+        self.persist.delete_macro(id)?;
+        self.events.push(Event::MacroChanged { id: id.into() });
+        Ok(())
+    }
+
+    /// Replaces the settings (validated). Switches profile if `activeProfile` changed.
+    pub fn update_settings(&mut self, new: Settings) -> Result<(), EngineError> {
+        new.validate()
+            .map_err(|e| EngineError::Invalid(e.to_string()))?;
+        if let Some(id) = &new.active_profile {
+            if !self.profiles.contains_key(id) {
+                return Err(EngineError::UnknownProfile(id.clone()));
+            }
+        }
+        let api_changed = new.api != self.settings.api;
+        let switch = new
+            .active_profile
+            .clone()
+            .filter(|id| *id != self.manual_profile);
+        self.settings = new;
+        self.persist.save_settings(&self.settings)?;
+        if let Some(id) = switch {
+            self.manual_profile = id.clone();
+            self.switch_to(&id, false);
+        }
+        if let Some(exe) = self.foreground.clone() {
+            self.on_foreground(exe); // app links may have changed
+        }
+        self.sync();
+        self.events.push(Event::SettingsChanged);
+        if api_changed {
+            self.events.push(Event::ApiSettingsChanged);
+        }
+        Ok(())
+    }
+
+    /// Replaces all state with a fresh load from disk (hand edits), keeping the device.
+    pub fn reload(&mut self, snap: Snapshot) {
+        let device = self.device.take();
+        let timing = self.timing;
+        let foreground = self.foreground.clone();
+        let display_off = self.display_off;
+        let persist = std::mem::replace(
+            &mut self.persist,
+            Box::new(crate::persist::MemPersist::default()),
+        );
+        let anticheat = std::mem::take(&mut self.anticheat);
+        *self = Engine::new(snap, persist, anticheat);
+        self.device = device;
+        self.timing = timing;
+        self.display_off = display_off;
+        if let Some(exe) = foreground {
+            self.on_foreground(exe);
+        }
+        self.sync();
+        self.events.push(Event::ConfigReloaded);
     }
 
     fn note_auto_off(&mut self, before: bool) {
