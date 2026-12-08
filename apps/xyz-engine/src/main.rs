@@ -1,6 +1,8 @@
 //! xyz-engine: the headless background process.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod cli;
+
 use std::path::PathBuf;
 use std::sync::mpsc;
 use std::sync::{Arc, Mutex};
@@ -15,17 +17,144 @@ use xyz_engine::store::FileStore;
 use xyz_engine::{runtime, Engine};
 use xyz_stats::{StatsService, StatsStore};
 
-fn data_dir() -> PathBuf {
-    let args: Vec<String> = std::env::args().collect();
-    if let Some(i) = args.iter().position(|a| a == "--data-dir") {
-        if let Some(p) = args.get(i + 1) {
-            return PathBuf::from(p);
-        }
+fn data_dir(arg: Option<PathBuf>) -> PathBuf {
+    if let Some(p) = arg {
+        return p;
     }
     let base = std::env::var_os("APPDATA")
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from("."));
     base.join(xyz_brand::SLUG)
+}
+
+/// Asks a running engine (found through `data`'s settings and token) to exit, and waits
+/// up to 5 s for it to stop listening. Ok(false) if none was running.
+fn quit_running(data: &std::path::Path) -> std::io::Result<bool> {
+    use std::io::{Read, Write};
+    use std::net::{SocketAddr, TcpStream};
+    let port = std::fs::read_to_string(data.join("settings.json"))
+        .ok()
+        .and_then(|t| serde_json::from_str::<xyz_core::settings::Settings>(&t).ok())
+        .map(|s| s.api.port)
+        .unwrap_or_else(|| xyz_core::settings::Settings::default().api.port);
+    let token = std::fs::read_to_string(data.join("token")).unwrap_or_default();
+    let addr = SocketAddr::from(([127, 0, 0, 1], port));
+    let Ok(mut c) = TcpStream::connect_timeout(&addr, Duration::from_secs(2)) else {
+        return Ok(false);
+    };
+    c.set_read_timeout(Some(Duration::from_secs(3)))?;
+    c.write_all(cli::shutdown_request(port, token.trim()).as_bytes())?;
+    let mut reply = String::new();
+    let _ = c.read_to_string(&mut reply);
+    if !reply.starts_with("HTTP/1.1 2") {
+        return Err(std::io::Error::other(format!(
+            "engine refused to stop: {}",
+            reply.lines().next().unwrap_or("no reply")
+        )));
+    }
+    for _ in 0..50 {
+        std::thread::sleep(Duration::from_millis(100));
+        if TcpStream::connect_timeout(&addr, Duration::from_millis(200)).is_err() {
+            return Ok(true);
+        }
+    }
+    Ok(true)
+}
+
+/// `--install`, `--uninstall`, `--quit`. Returns the process exit code.
+#[cfg(windows)]
+fn run_command(cmd: cli::Command, data: &std::path::Path) -> i32 {
+    use xyz_engine::autostart;
+    let task = autostart::task_name(xyz_brand::SLUG);
+    let report = |what: &str, r: std::io::Result<()>| match r {
+        Ok(()) => 0,
+        Err(e) => {
+            eprintln!("{what}: {e}");
+            1
+        }
+    };
+    match cmd {
+        cli::Command::Run => 0,
+        cli::Command::Quit => report("quit", quit_running(data).map(|_| ())),
+        cli::Command::Install => {
+            let exe = match std::env::current_exe() {
+                Ok(e) => e,
+                Err(e) => return report("install", Err(e)),
+            };
+            let desc = format!("Starts the {} mouse engine at sign-in.", xyz_brand::NAME);
+            if report("register task", autostart::register(&task, &exe, &desc)) != 0 {
+                return 1;
+            }
+            // Replace a non-elevated engine (if any) with the elevated one from the task.
+            let _ = quit_running(data);
+            report("start task", autostart::run_now(&task))
+        }
+        cli::Command::Uninstall => {
+            let _ = quit_running(data);
+            if autostart::is_registered(&task) {
+                let _ = report("remove task", autostart::unregister(&task));
+            }
+            let _ = xyz_engine::firewall::sync(xyz_brand::NAME, false, 0);
+            0
+        }
+    }
+}
+
+/// Once a day (if enabled and a repository is configured), checks GitHub for a newer
+/// release and records the result; the last result is kept in `update.json`.
+fn start_update_checker(data: PathBuf, handle: xyz_engine::EngineHandle, state: ApiState) {
+    use xyz_engine::update::{self, UpdateStatus};
+    let Some(url) = update::api_url(xyz_brand::REPOSITORY) else {
+        return;
+    };
+    let file = data.join("update.json");
+    let saved: Option<(u64, update::Release)> = std::fs::read_to_string(&file)
+        .ok()
+        .and_then(|t| serde_json::from_str::<serde_json::Value>(&t).ok())
+        .and_then(|v| {
+            Some((
+                v.get("checkedAt")?.as_u64()?,
+                update::Release {
+                    version: v.get("latest")?.as_str()?.into(),
+                    url: v.get("url")?.as_str()?.into(),
+                },
+            ))
+        });
+    let mut last = saved.as_ref().map(|(t, _)| *t);
+    if let Some((t, r)) = saved {
+        state.set_update(UpdateStatus::checked(xyz_brand::VERSION, r, t));
+    }
+    let _ = std::thread::Builder::new()
+        .name("update-check".into())
+        .spawn(move || {
+            std::thread::sleep(Duration::from_secs(60)); // don't slow down sign-in
+            loop {
+                let enabled = handle
+                    .call(|e| e.settings().updates.check_daily)
+                    .unwrap_or(false);
+                if enabled && update::due(last, now_ms()) {
+                    #[cfg(windows)]
+                    {
+                        let ua = format!("{}/{}", xyz_brand::SLUG, xyz_brand::VERSION);
+                        match update::fetch(&url, &ua).map(|b| update::parse_release(&b)) {
+                            Ok(Some(r)) => {
+                                let st = UpdateStatus::checked(xyz_brand::VERSION, r, now_ms());
+                                let _ = xyz_engine::store::write_atomic(
+                                    &file,
+                                    serde_json::to_string(&st).unwrap_or_default().as_bytes(),
+                                );
+                                tracing::info!("update check: latest {:?}", st.latest);
+                                state.set_update(st);
+                            }
+                            Ok(None) => tracing::warn!("update check: unexpected reply"),
+                            Err(e) => tracing::info!("update check failed: {e}"),
+                        }
+                    }
+                    last = Some(now_ms()); // also after failures: retry tomorrow
+                }
+                std::thread::sleep(Duration::from_secs(3600));
+            }
+        });
 }
 
 fn log_dir(data: &std::path::Path) -> PathBuf {
@@ -229,7 +358,21 @@ fn request_quit() {
 }
 
 fn main() {
-    let data = data_dir();
+    let args = match cli::parse(&std::env::args().collect::<Vec<_>>()) {
+        Ok(a) => a,
+        Err(e) => {
+            eprintln!(
+                "{e}\nusage: {} [--data-dir <folder>] [--install | --uninstall | --quit]",
+                xyz_brand::exe("engine")
+            );
+            std::process::exit(2);
+        }
+    };
+    let data = data_dir(args.data_dir);
+    #[cfg(windows)]
+    if args.command != cli::Command::Run {
+        std::process::exit(run_command(args.command, &data));
+    }
     let logs = log_dir(&data);
     let appender = tracing_appender::rolling::Builder::new()
         .rotation(tracing_appender::rolling::Rotation::DAILY)
@@ -309,6 +452,7 @@ fn main() {
         }
     };
     start_stats_ticker(stats.clone(), handle.clone(), state.clone());
+    start_update_checker(data.clone(), handle.clone(), state.clone());
     let _watcher = match ConfigWatcher::start(state) {
         Ok(w) => Some(w),
         Err(e) => {

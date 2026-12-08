@@ -204,5 +204,15 @@
   "macros.step.scroll": "Scroll",
   "macros.step.delay": "Wait",
   "macros.step.text": "Type text",
-  "macros.step.moveBy": "Move pointer"
+  "macros.step.moveBy": "Move pointer",
+  "banner.updateOpen": "See what's new",
+  "banner.dismiss": "Dismiss",
+  "welcome.title": "Welcome to {name}",
+  "welcome.body": "Your mouse is now set up by {name}: no account, no cloud, nothing sent anywhere.",
+  "welcome.p1": "Profiles on the left hold DPI stages, lighting and button actions. Click one to edit it.",
+  "welcome.p2": "The engine runs quietly in the background, so your settings apply even when this window is closed.",
+  "welcome.p3": "Other programs can control the mouse through a local API. See Settings → API.",
+  "welcome.autostartOn": "Starts with Windows: on",
+  "welcome.autostartOff": "Starts with Windows: off (turn it on in Settings)",
+  "welcome.go": "Get started"
 }

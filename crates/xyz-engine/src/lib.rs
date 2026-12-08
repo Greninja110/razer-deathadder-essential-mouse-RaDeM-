@@ -7,6 +7,7 @@ pub mod input;
 pub mod persist;
 pub mod runtime;
 pub mod store;
+pub mod update;
 #[cfg(windows)]
 pub mod win;
 

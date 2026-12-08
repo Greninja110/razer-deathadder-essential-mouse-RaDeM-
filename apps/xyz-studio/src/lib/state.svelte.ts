@@ -24,7 +24,16 @@ export const app = $state({
   live: null as null | { distanceTodayM: number; clicksToday: number },
   recordSteps: [] as any[],
   toast: null as null | { text: string; undo?: () => Promise<void>; error?: boolean },
+  update: null as null | { available: boolean; latest: string | null; url: string | null },
+  name: "",
+  welcome: false,
 });
+
+const WELCOMED = "welcomed";
+export function dismissWelcome() {
+  localStorage.setItem(WELCOMED, "1");
+  app.welcome = false;
+}
 
 export const selectedProfile = () => app.profiles.find((p) => p.id === app.selected) ?? null;
 
@@ -60,6 +69,9 @@ export async function loadAll() {
   await loadStatus();
   await Promise.all([loadProfiles(), loadSettings(), loadMacros(), loadInput(), get("/v1/device").then((d) => (app.device = d))]);
   await loadThemes();
+  get("/v1/update").then((u) => (app.update = u)).catch(() => {});
+  get("/v1/health").then((h) => (app.name = h.name)).catch(() => {});
+  app.welcome = !localStorage.getItem(WELCOMED);
 }
 
 /** Saves a profile, offering Undo with the previous version. */
@@ -99,6 +111,7 @@ function onEvent(e: any) {
   const ty: string = e.type ?? "";
   if (ty === "hello") { app.status = e.status; return; }
   if (ty === "stats.tick") { app.live = e; return; }
+  if (ty === "update.available") { app.update = { available: true, latest: e.version, url: e.url }; return; }
   if (ty === "macro.recordStep") { app.recordSteps = [...app.recordSteps, e.step]; return; }
   if (ty.startsWith("macro.") || ty.startsWith("remap.")) { loadInput(); if (ty === "macro.changed") loadMacros(); return; }
   if (ty === "config.invalid") { app.problems = e.problems ?? []; return; }

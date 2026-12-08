@@ -76,3 +76,9 @@ pub async fn shutdown(State(s): State<ApiState>) -> (StatusCode, Json<Value>) {
     }
     (StatusCode::ACCEPTED, Json(json!({ "ok": true })))
 }
+
+/// The last update check (nothing is downloaded; this is only a notice).
+pub async fn update(State(s): State<ApiState>) -> Json<Value> {
+    let st = s.update.read().unwrap_or_else(|e| e.into_inner()).clone();
+    Json(serde_json::to_value(st).unwrap_or_default())
+}

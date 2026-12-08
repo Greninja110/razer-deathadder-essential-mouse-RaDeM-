@@ -129,6 +129,7 @@ pub fn router(_state: ApiState) -> Router<ApiState> {
         .route("/v1/token/rotate", post(system::rotate_token))
         .route("/v1/logs", get(system::logs))
         .route("/v1/engine/shutdown", post(system::shutdown))
+        .route("/v1/update", get(system::update))
         .route("/v1/events", get(events::ws))
         .fallback(not_found)
 }

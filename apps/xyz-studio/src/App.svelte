@@ -1,8 +1,8 @@
 <script lang="ts">
   import { onMount } from "svelte";
   import { t } from "./lib/i18n";
-  import { app, connect, fail } from "./lib/state.svelte";
-  import { post, startEngine } from "./lib/api";
+  import { app, connect, dismissWelcome, fail } from "./lib/state.svelte";
+  import { openPath, post, startEngine } from "./lib/api";
   import ProfileRail from "./lib/ProfileRail.svelte";
   import Buttons from "./tabs/Buttons.svelte";
   import Sensitivity from "./tabs/Sensitivity.svelte";
@@ -16,6 +16,7 @@
   const initial = new URLSearchParams(location.search).get("tab") as (typeof TABS)[number] | null;
   let tab = $state<(typeof TABS)[number]>(initial && TABS.includes(initial) ? initial : "buttons");
   let starting = $state(false);
+  let updateDismissed = $state(sessionStorage.getItem("updateDismissed") ?? "");
 
   onMount(connect);
 
@@ -76,6 +77,13 @@
       {#if app.input.paused}
         <div class="banner warn row">{t("banner.paused")} <button onclick={() => post("/v1/remap/resume").catch(fail)}>{t("banner.resume")}</button></div>
       {/if}
+      {#if app.update?.available && app.update.latest !== updateDismissed}
+        <div class="banner info row">
+          {t("banner.update", { version: app.update.latest ?? "" })}
+          {#if app.update.url}<button class="ghost" onclick={() => openPath(app.update!.url!)}>{t("banner.updateOpen")}</button>{/if}
+          <button class="ghost" onclick={() => { updateDismissed = app.update?.latest ?? ""; sessionStorage.setItem("updateDismissed", updateDismissed); }}>{t("banner.dismiss")}</button>
+        </div>
+      {/if}
       {#if app.problems.length}
         <div class="banner danger">{t("banner.invalid", { list: app.problems.join("; ") })}</div>
       {/if}
@@ -90,6 +98,22 @@
         {:else}<Settings />{/if}
       </section>
     </main>
+  </div>
+{/if}
+
+{#if app.phase === "ready" && app.welcome}
+  <div class="scrim">
+    <div class="welcome panel" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
+      <h1 id="welcome-title">{t("welcome.title", { name: app.name })}</h1>
+      <p class="muted">{t("welcome.body", { name: app.name })}</p>
+      <ul>
+        <li>{t("welcome.p1")}</li>
+        <li>{t("welcome.p2")}</li>
+        <li>{t("welcome.p3")}</li>
+      </ul>
+      <p class="small">{app.settings?.startWithWindows ? t("welcome.autostartOn") : t("welcome.autostartOff")}</p>
+      <div><button class="primary" onclick={dismissWelcome}>{t("welcome.go")}</button></div>
+    </div>
   </div>
 {/if}
 
@@ -121,6 +145,12 @@
   .banner.warn { color: var(--warning); border-color: color-mix(in srgb, var(--warning) 40%, transparent); background: color-mix(in srgb, var(--warning) 8%, transparent); }
   .banner.hyper { color: var(--hypershift); border-color: color-mix(in srgb, var(--hypershift) 40%, transparent); background: color-mix(in srgb, var(--hypershift) 8%, transparent); }
   .banner.danger { color: var(--danger); border-color: color-mix(in srgb, var(--danger) 40%, transparent); background: color-mix(in srgb, var(--danger) 8%, transparent); }
+  .banner.info { color: var(--accent); border-color: color-mix(in srgb, var(--accent) 40%, transparent); background: color-mix(in srgb, var(--accent) 8%, transparent); }
+  .banner.info button { padding: 2px 8px; }
+  .scrim { position: fixed; inset: 0; background: rgb(0 0 0 / .55); display: grid; place-items: center; z-index: 40; }
+  .welcome { max-width: 520px; display: flex; flex-direction: column; gap: 14px; padding: 28px; }
+  .welcome ul { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; }
+  .welcome .small { font-size: 13px; color: var(--text-muted); }
   .content { flex: 1; min-height: 0; overflow: auto; padding: 24px; }
   .toast { position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 12px;
     background: var(--surface2); border: 1px solid var(--border); border-radius: var(--r-sm); padding: 8px 8px 8px 16px;

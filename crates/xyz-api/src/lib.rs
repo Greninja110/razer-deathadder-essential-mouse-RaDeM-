@@ -32,6 +32,7 @@ pub struct ApiState {
     pub(crate) input: Option<Arc<xyz_engine::input::InputSystem>>,
     pub(crate) extra_origins: Vec<String>,
     pub(crate) stats: Option<Arc<xyz_stats::StatsService>>,
+    pub(crate) update: Arc<RwLock<xyz_engine::update::UpdateStatus>>,
 }
 
 /// A new random API token (256 bits, hex).
@@ -65,7 +66,22 @@ impl ApiState {
             input: None,
             stats: None,
             extra_origins: Vec::new(),
+            update: Arc::new(RwLock::new(xyz_engine::update::UpdateStatus::unchecked(
+                xyz_brand::VERSION,
+            ))),
         }
+    }
+
+    /// Records the result of an update check; announces `update.available` when newer.
+    pub fn set_update(&self, status: xyz_engine::update::UpdateStatus) {
+        if status.available {
+            self.emit(serde_json::json!({
+                "type": "update.available",
+                "version": status.latest,
+                "url": status.url,
+            }));
+        }
+        *self.update.write().unwrap_or_else(|e| e.into_inner()) = status;
     }
 
     pub fn engine_handle(&self) -> EngineHandle {

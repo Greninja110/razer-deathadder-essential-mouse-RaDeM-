@@ -63,6 +63,14 @@ pub const ROUTES: &[Route] = &[
         None,
     ),
     (
+        "get",
+        "/v1/update",
+        "System",
+        "Result of the last daily update check (a notice only; nothing is downloaded)",
+        None,
+        None,
+    ),
+    (
         "post",
         "/v1/engine/shutdown",
         "System",

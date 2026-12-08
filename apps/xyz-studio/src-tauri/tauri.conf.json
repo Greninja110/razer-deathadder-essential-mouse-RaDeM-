@@ -8,7 +8,7 @@
     "frontendDist": "../dist",
     "devUrl": "http://localhost:1420",
     "beforeDevCommand": "npm run dev",
-    "beforeBuildCommand": "npm run build"
+    "beforeBuildCommand": "npm run build && cargo build --release -p xyz-engine-app -p xyz-cli"
   },
   "app": {
     "windows": [
@@ -27,14 +27,28 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["nsis"],
-    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.ico"],
-    "resources": {},
+    "targets": [
+      "nsis"
+    ],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.ico"
+    ],
+    "resources": {
+      "../../../target/release/xyz-engine.exe": "xyz-engine.exe",
+      "../../../target/release/xyz.exe": "xyz.exe"
+    },
     "windows": {
       "nsis": {
         "installMode": "currentUser",
-        "displayLanguageSelector": false
+        "displayLanguageSelector": false,
+        "installerHooks": "./installer-hooks.nsh"
       }
-    }
+    },
+    "publisher": "xyz contributors",
+    "shortDescription": "Lightweight, open-source settings for Razer mice",
+    "copyright": "MIT License"
   }
 }
