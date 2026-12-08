@@ -1,6 +1,6 @@
 //! Device definitions (`devices/*.json`): what a mouse supports and how to talk to it.
 use crate::command::{Led, Protocol};
-use serde::{Deserialize, Deserializer};
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
 
 /// Errors loading a device definition.
 #[derive(Debug, thiserror::Error)]
@@ -11,7 +11,7 @@ pub enum DefError {
     Invalid(String),
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Status {
     Tested,
@@ -19,14 +19,14 @@ pub enum Status {
     Experimental,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct DpiRange {
     pub min: u16,
     pub max: u16,
     pub step: u16,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum LightingColor {
     /// Single-colour LEDs: only brightness and effect.
@@ -34,27 +34,27 @@ pub enum LightingColor {
     Rgb,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Zone {
     pub id: String,
-    #[serde(deserialize_with = "led")]
+    #[serde(deserialize_with = "led", serialize_with = "ser_led")]
     pub led: Led,
     #[serde(default)]
     pub label: Option<String>,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Lighting {
     pub zones: Vec<Zone>,
     pub effects: Vec<String>,
     pub color: LightingColor,
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Txn {
-    #[serde(deserialize_with = "hex_u8")]
+    #[serde(deserialize_with = "hex_u8", serialize_with = "ser_u8")]
     pub default: u8,
-    #[serde(deserialize_with = "hex_u8")]
+    #[serde(deserialize_with = "hex_u8", serialize_with = "ser_u8")]
     pub firmware: u8,
 }
 
@@ -67,26 +67,26 @@ impl Txn {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ProtocolDef {
     pub interface: i32,
-    #[serde(deserialize_with = "hex_u16")]
+    #[serde(deserialize_with = "hex_u16", serialize_with = "ser_u16")]
     pub usage_page: u16,
-    #[serde(deserialize_with = "hex_u16")]
+    #[serde(deserialize_with = "hex_u16", serialize_with = "ser_u16")]
     pub usage: u16,
     pub txn: Txn,
 }
 
 /// A supported (or experimental) device.
-#[derive(Debug, Clone, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DeviceDef {
     pub id: String,
     pub name: String,
-    #[serde(deserialize_with = "hex_u16")]
+    #[serde(deserialize_with = "hex_u16", serialize_with = "ser_u16")]
     pub vid: u16,
-    #[serde(deserialize_with = "hex_u16")]
+    #[serde(deserialize_with = "hex_u16", serialize_with = "ser_u16")]
     pub pid: u16,
     pub status: Status,
     pub dpi: DpiRange,
@@ -152,4 +152,16 @@ fn hex_u8<'de, D: Deserializer<'de>>(d: D) -> Result<u8, D::Error> {
 
 fn led<'de, D: Deserializer<'de>>(d: D) -> Result<Led, D::Error> {
     hex_u8(d).map(Led)
+}
+
+fn ser_u16<S: Serializer>(v: &u16, s: S) -> Result<S::Ok, S::Error> {
+    s.serialize_str(&format!("0x{v:04X}"))
+}
+
+fn ser_u8<S: Serializer>(v: &u8, s: S) -> Result<S::Ok, S::Error> {
+    s.serialize_str(&format!("0x{v:02X}"))
+}
+
+fn ser_led<S: Serializer>(v: &Led, s: S) -> Result<S::Ok, S::Error> {
+    ser_u8(&v.0, s)
 }

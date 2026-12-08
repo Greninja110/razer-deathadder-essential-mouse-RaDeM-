@@ -205,6 +205,7 @@ impl Bindings {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Profile {
+    #[serde(default = "current_version")]
     pub version: u32,
     pub id: String,
     pub name: String,
@@ -261,4 +262,8 @@ impl Profile {
     pub fn to_json(&self) -> String {
         serde_json::to_string_pretty(self).expect("profile serialises")
     }
+}
+
+fn current_version() -> u32 {
+    PROFILE_VERSION
 }

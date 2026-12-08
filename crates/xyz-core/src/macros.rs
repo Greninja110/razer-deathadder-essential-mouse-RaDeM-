@@ -80,6 +80,7 @@ impl DelayMode {
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Macro {
+    #[serde(default = "current_version")]
     pub version: u32,
     pub id: String,
     pub name: String,
@@ -155,4 +156,8 @@ impl Macro {
             Err(CoreError::Invalid(errs))
         }
     }
+}
+
+fn current_version() -> u32 {
+    MACRO_VERSION
 }

@@ -46,6 +46,12 @@ pub enum Input {
     ActivateProfile {
         id: String,
     },
+    /// Next (`forward`) or previous profile, in id order, wrapping.
+    ProfileStep {
+        forward: bool,
+    },
+    /// Drops temporary lighting changes (e.g. after `lighting/off`).
+    ClearLightingOverrides,
     Sensitivity(SensitivityOp),
     ClutchDown {
         dpi: u16,
@@ -447,6 +453,25 @@ impl Engine {
                 self.settings.active_profile = Some(id);
                 self.persist.save_settings(&self.settings)?;
             }
+            Input::ProfileStep { forward } => {
+                let ids: Vec<String> = self.profiles.keys().cloned().collect();
+                let i = ids
+                    .iter()
+                    .position(|id| *id == self.manual_profile)
+                    .unwrap_or(0);
+                let n = ids.len();
+                let next = ids[if forward {
+                    (i + 1) % n
+                } else {
+                    (i + n - 1) % n
+                }]
+                .clone();
+                return self.handle(Input::ActivateProfile { id: next });
+            }
+            Input::ClearLightingOverrides => {
+                self.zone_override.clear();
+                self.events.push(Event::LightingChanged);
+            }
             Input::Sensitivity(op) => {
                 if let SensitivityOp::Clutch { dpi } = op {
                     return self.handle(Input::ClutchDown { dpi });
@@ -552,6 +577,14 @@ impl Engine {
         }
         self.sync();
         Ok(())
+    }
+
+    /// The live lighting of a zone (temporary changes included, auto-off excluded).
+    pub fn zone_state(&self, zone: &str) -> ZoneLighting {
+        self.zone_override
+            .get(zone)
+            .copied()
+            .unwrap_or_else(|| self.active().lighting.zone(zone))
     }
 
     fn validate(&self, p: &Profile) -> Result<(), EngineError> {

@@ -10,3 +10,4 @@ pub mod win;
 
 pub use engine::{Engine, EngineError, Event, Input, Snapshot, Status};
 pub use persist::{MemPersist, Persist};
+pub use runtime::EngineHandle;
