@@ -157,7 +157,9 @@ async fn main() {
     // Input system over a fake injector (nothing reaches the real PC). For UI work,
     // XYZ_MOCK_HOLD=back,middle keeps those buttons "pressed" (button.pressed events).
     let e2 = handle.clone();
-    let input = InputSystem::new(Box::new(FakeInjector::default()), move |i| e2.input_async(i));
+    let input = InputSystem::new(Box::new(FakeInjector::default()), move |i| {
+        e2.input_async(i)
+    });
     if let Ok(list) = std::env::var("XYZ_MOCK_HOLD") {
         let input = input.clone();
         std::thread::spawn(move || loop {
