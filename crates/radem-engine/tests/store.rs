@@ -102,33 +102,3 @@ fn saves_are_atomic_no_temp_files_left() {
         .collect();
     assert_eq!(leftovers, ["work.json"]);
 }
-
-#[test]
-fn data_from_an_older_app_name_is_copied_once() {
-    let base = tempfile::tempdir().unwrap();
-    let old = base.path().join("xyz");
-    fs::create_dir_all(old.join("profiles")).unwrap();
-    fs::write(old.join("settings.json"), "{}").unwrap();
-    fs::write(old.join("profiles").join("work.json"), "{\"id\":\"work\"}").unwrap();
-    let new = base.path().join("radem");
-
-    assert!(radem_engine::store::migrate_from(&new, &old).unwrap());
-    assert_eq!(
-        fs::read_to_string(new.join("profiles").join("work.json")).unwrap(),
-        "{\"id\":\"work\"}"
-    );
-    assert!(new.join("settings.json").exists());
-    assert!(
-        old.join("settings.json").exists(),
-        "the old folder is left alone"
-    );
-
-    // Never again once the new folder exists (it would overwrite newer data).
-    fs::write(old.join("settings.json"), "{\"changed\":true}").unwrap();
-    assert!(!radem_engine::store::migrate_from(&new, &old).unwrap());
-    assert_eq!(fs::read_to_string(new.join("settings.json")).unwrap(), "{}");
-
-    // Nothing to migrate: no-op.
-    let none = base.path().join("none");
-    assert!(!radem_engine::store::migrate_from(&base.path().join("other"), &none).unwrap());
-}

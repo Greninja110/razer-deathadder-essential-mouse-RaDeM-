@@ -14,7 +14,7 @@ use windows::Win32::UI::Input::KeyboardAndMouse::*;
 use windows::Win32::UI::WindowsAndMessaging::*;
 
 /// Tag on every event we inject, so our own hook ignores it (no remap loops).
-pub const MAGIC: usize = 0x7879_7A21; // tag on our own SendInput events ("xyz!" in ASCII)
+pub const MAGIC: usize = 0x5261_444D; // tag on our own SendInput events ("RaDM" in ASCII)
 
 /// Portable key name → (virtual-key code, extended-key flag).
 pub fn vk(name: &str) -> Option<(u16, bool)> {

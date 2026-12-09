@@ -143,30 +143,3 @@ impl Persist for FileStore {
         fs::remove_file(self.item_path("macros", id)?)
     }
 }
-
-/// One-time move to a new app name: if `new` doesn't exist yet and `old` does, copies
-/// `old` (recursively) to `new`. The old folder is left in place. Returns whether it copied.
-pub fn migrate_from(new: &Path, old: &Path) -> io::Result<bool> {
-    if new.exists() || !old.is_dir() {
-        return Ok(false);
-    }
-    fn copy_dir(from: &Path, to: &Path) -> io::Result<()> {
-        fs::create_dir_all(to)?;
-        for entry in fs::read_dir(from)? {
-            let entry = entry?;
-            let dest = to.join(entry.file_name());
-            if entry.file_type()?.is_dir() {
-                copy_dir(&entry.path(), &dest)?;
-            } else {
-                fs::copy(entry.path(), dest)?;
-            }
-        }
-        Ok(())
-    }
-    // Copy into a temporary sibling, then rename: a half-finished copy never looks done.
-    let tmp = new.with_extension("migrating");
-    let _ = fs::remove_dir_all(&tmp);
-    copy_dir(old, &tmp)?;
-    fs::rename(&tmp, new)?;
-    Ok(true)
-}

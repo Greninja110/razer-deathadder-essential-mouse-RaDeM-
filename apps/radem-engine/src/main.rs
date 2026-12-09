@@ -24,18 +24,8 @@ fn data_dir(arg: Option<PathBuf>) -> PathBuf {
     let base = std::env::var_os("APPDATA")
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from("."));
-    let dir = base.join(radem_brand::SLUG);
-    // The project was called "xyz" before it became RaDeM: bring that data along once.
-    match radem_engine::store::migrate_from(&dir, &base.join(LEGACY_SLUG)) {
-        Ok(true) => eprintln!("copied settings from %APPDATA%\\{LEGACY_SLUG}"),
-        Ok(false) => {}
-        Err(e) => eprintln!("could not copy old settings: {e}"),
-    }
-    dir
+    base.join(radem_brand::SLUG)
 }
-
-/// The app's earlier name; its data folder is migrated once.
-const LEGACY_SLUG: &str = "xyz";
 
 /// Asks a running engine (found through `data`'s settings and token) to exit, and waits
 /// up to 5 s for it to stop listening. Ok(false) if none was running.
