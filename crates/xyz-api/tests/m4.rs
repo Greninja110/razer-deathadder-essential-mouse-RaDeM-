@@ -260,3 +260,72 @@ async fn without_input_system_endpoints_report_unavailable() {
     let r = s.post("/v1/panic").send().await.unwrap();
     assert_eq!(r.status(), StatusCode::SERVICE_UNAVAILABLE);
 }
+
+async fn next_of<S>(ws: &mut S, ty: &str) -> Option<Value>
+where
+    S: futures_util::Stream<
+            Item = Result<
+                tokio_tungstenite::tungstenite::Message,
+                tokio_tungstenite::tungstenite::Error,
+            >,
+        > + Unpin,
+{
+    use futures_util::StreamExt;
+    loop {
+        match tokio::time::timeout(std::time::Duration::from_millis(500), ws.next()).await {
+            Ok(Some(Ok(tokio_tungstenite::tungstenite::Message::Text(t)))) => {
+                let v: Value = serde_json::from_str(&t).ok()?;
+                if v["type"] == ty {
+                    return Some(v);
+                }
+            }
+            Ok(Some(Ok(_))) => continue,
+            _ => return None,
+        }
+    }
+}
+
+#[tokio::test]
+async fn button_presses_stream_only_to_clients_that_opt_in() {
+    use futures_util::SinkExt;
+    use tokio_tungstenite::tungstenite::Message;
+    let r = rig().await;
+    let url = format!(
+        "{}/v1/events?token={}",
+        r.s.base.replace("http", "ws"),
+        common::TOKEN
+    );
+    let (mut plain, _) = tokio_tungstenite::connect_async(&url).await.unwrap();
+    let (mut studio, _) = tokio_tungstenite::connect_async(&url).await.unwrap();
+    studio
+        .send(Message::Text(
+            json!({ "subscribe": ["*", "button.pressed"] })
+                .to_string()
+                .into(),
+        ))
+        .await
+        .unwrap();
+    tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+
+    r.input.on_button(xyz_core::profile::Button::Forward, true);
+    let ev = next_of(&mut studio, "button.pressed")
+        .await
+        .expect("opted-in client gets presses");
+    assert_eq!(ev["button"], "forward");
+    assert_eq!(ev["down"], true);
+    assert!(
+        next_of(&mut plain, "button.pressed").await.is_none(),
+        "others don't"
+    );
+
+    // Unsubscribing (or disconnecting) stops the stream at the source.
+    studio
+        .send(Message::Text(
+            json!({ "subscribe": ["*"] }).to_string().into(),
+        ))
+        .await
+        .unwrap();
+    tokio::time::sleep(std::time::Duration::from_millis(100)).await;
+    r.input.on_button(xyz_core::profile::Button::Forward, false);
+    assert!(next_of(&mut studio, "button.pressed").await.is_none());
+}

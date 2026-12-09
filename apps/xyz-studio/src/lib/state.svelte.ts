@@ -27,7 +27,17 @@ export const app = $state({
   update: null as null | { available: boolean; latest: string | null; url: string | null },
   name: "",
   welcome: false,
+  /** Physical buttons currently held (live, only while the Buttons tab listens). */
+  pressed: {} as Record<string, boolean>,
 });
+
+const releaseTimers: Record<string, ReturnType<typeof setTimeout>> = {};
+function onPress(button: string, down: boolean) {
+  clearTimeout(releaseTimers[button]);
+  if (down) app.pressed[button] = true;
+  // Keep the highlight a moment so quick clicks and wheel notches are visible.
+  else releaseTimers[button] = setTimeout(() => delete app.pressed[button], 180);
+}
 
 const WELCOMED = "welcomed";
 export function dismissWelcome() {
@@ -110,6 +120,7 @@ export async function connect() {
 function onEvent(e: any) {
   const ty: string = e.type ?? "";
   if (ty === "hello") { app.status = e.status; return; }
+  if (ty === "button.pressed") { onPress(e.button, e.down); return; }
   if (ty === "stats.tick") { app.live = e; return; }
   if (ty === "update.available") { app.update = { available: true, latest: e.version, url: e.url }; return; }
   if (ty === "macro.recordStep") { app.recordSteps = [...app.recordSteps, e.step]; return; }

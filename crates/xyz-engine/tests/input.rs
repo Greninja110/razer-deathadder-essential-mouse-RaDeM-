@@ -614,3 +614,41 @@ fn engine_publishes_the_remap_view() {
     e.handle(Input::ActivateProfile { id: "b".into() }).unwrap();
     assert!(e.remap_view().bindings.is_empty());
 }
+
+#[test]
+fn button_presses_are_reported_only_while_someone_listens() {
+    let r = rig(Bindings::default(), vec![]);
+    let seen = Arc::new(std::sync::Mutex::new(Vec::<serde_json::Value>::new()));
+    let s2 = seen.clone();
+    r.sys.set_event_sink(move |v| s2.lock().unwrap().push(v));
+    let presses = |seen: &std::sync::Mutex<Vec<serde_json::Value>>| {
+        seen.lock()
+            .unwrap()
+            .iter()
+            .filter(|v| v["type"] == "button.pressed")
+            .cloned()
+            .collect::<Vec<_>>()
+    };
+
+    r.sys.on_button(Button::Back, true);
+    r.sys.on_button(Button::Back, false);
+    assert!(presses(&seen).is_empty(), "nobody listening: nothing sent");
+
+    r.sys.add_press_listener();
+    r.sys.on_button(Button::Back, true);
+    r.sys.on_button(Button::Back, false);
+    r.sys.on_wheel(Button::WheelUp);
+    r.sys.pause(); // still reported while remapping is paused
+    r.sys.on_button(Button::Middle, true);
+    let p = presses(&seen);
+    assert_eq!(p.len(), 5);
+    assert_eq!(p[0]["button"], "back");
+    assert_eq!(p[0]["down"], true);
+    assert_eq!(p[1]["down"], false);
+    assert_eq!(p[2]["button"], "wheelUp");
+    assert_eq!(p[4]["button"], "middle");
+
+    r.sys.remove_press_listener();
+    r.sys.on_button(Button::Middle, false);
+    assert_eq!(presses(&seen).len(), 5, "listener gone: nothing more sent");
+}

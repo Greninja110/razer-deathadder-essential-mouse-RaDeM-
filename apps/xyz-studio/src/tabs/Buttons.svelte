@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { onMount } from "svelte";
+  import { setEventFilters } from "../lib/api";
   import { t } from "../lib/i18n";
   import { app, fail, saveProfile, selectedProfile } from "../lib/state.svelte";
   import { BUTTONS, blank, describe, type ButtonId } from "../lib/actions";
@@ -24,6 +26,28 @@
     draft = saved ? structuredClone($state.snapshot(saved)) : blank("default");
   });
 
+  // Live press highlighting: ask the engine for presses only while this tab is open.
+  onMount(() => {
+    setEventFilters(["*", "button.pressed"]);
+    return () => {
+      setEventFilters([]);
+      app.pressed = {};
+    };
+  });
+  const pressed = $derived(Object.keys(app.pressed));
+
+  // Pressing a side or wheel button on the mouse selects it (left/right are used to
+  // operate this window, so they only light up). Never discards unsaved edits.
+  const PICKABLE = ["middle", "back", "forward"];
+  let lastPressed: string[] = [];
+  $effect(() => {
+    const now = pressed;
+    const fresh = now.filter((b) => !lastPressed.includes(b));
+    lastPressed = now;
+    const b = fresh.find((x) => PICKABLE.includes(x)) as ButtonId | undefined;
+    if (b && !dirty) button = b;
+  });
+
   const dirty = $derived(JSON.stringify(draft) !== JSON.stringify(bindings[button] ?? blank("default")));
 
   async function save() {
@@ -44,7 +68,7 @@
 {#if profile}
   <div class="bench">
     <div class="subject">
-      <MouseDiagram selected={button} {layer} {glow} bound={Object.keys(bindings)} onselect={(b: ButtonId) => (button = b)} />
+      <MouseDiagram selected={button} {layer} {glow} {pressed} bound={Object.keys(bindings)} onselect={(b: ButtonId) => (button = b)} />
     </div>
 
     <div class="controls stack">
@@ -55,6 +79,7 @@
         </div>
       </div>
       {#if layer === "hypershift"}<p class="muted small">{t("buttons.hypershiftHint")}</p>{/if}
+      <p class="muted small">{t("buttons.pressHint")}</p>
 
       <div class="panel" class:hyper={layer === "hypershift"}>
         <h2>{t(`button.${button}`)}</h2>
@@ -73,7 +98,7 @@
         {#each BUTTONS.filter((b) => deviceButtons.includes(b)) as b}
           {@const a = bindings[b]}
           <li>
-            <button class:sel={b === button} onclick={() => (button = b)}>
+            <button class:sel={b === button} class:down={pressed.includes(b)} onclick={() => (button = b)}>
               <span>{t(`button.${b}`)}</span>
               <span class:muted={!a} class:set={!!a}>{describe(a, app.macros, app.profiles)}</span>
             </button>
@@ -99,5 +124,6 @@
   .list button:hover { background: var(--surface1); }
   .list button.sel { background: var(--surface2); }
   .list .set { color: var(--accent); }
+  .list button.down { background: color-mix(in srgb, var(--accent) 22%, transparent); box-shadow: inset 3px 0 0 var(--accent); }
   @media (max-width: 1000px) { .bench { grid-template-columns: 1fr; } .subject { position: static; max-height: 380px; } }
 </style>

@@ -42,6 +42,7 @@ Connect a WebSocket to `ws://127.0.0.1:29821/v1/events?token=<token>`. To receiv
 - `config.reloaded`, `config.invalid`
 - `stats.tick`, `update.available`
 - `error`
+- `button.pressed` (`{"button":"back","down":true}`): **opt-in**, sent only to clients that subscribe to it by name (`"button.pressed"` or `"button.*"`). The engine produces it only while such a client is connected.
 
 From a terminal: `xyz events dpi.* profile.*`.
 

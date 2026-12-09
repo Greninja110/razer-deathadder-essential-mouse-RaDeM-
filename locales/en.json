@@ -214,5 +214,6 @@
   "welcome.p3": "Other programs can control the mouse through a local API. See Settings → API.",
   "welcome.autostartOn": "Starts with Windows: on",
   "welcome.autostartOff": "Starts with Windows: off (turn it on in Settings)",
-  "welcome.go": "Get started"
+  "welcome.go": "Get started",
+  "buttons.pressHint": "Press a button on your mouse to see it light up here. Pressing a side button or the wheel also selects it."
 }

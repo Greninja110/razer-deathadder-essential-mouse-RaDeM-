@@ -13,7 +13,7 @@ use crate::engine::Input;
 use record::Recorder;
 use serde_json::json;
 use std::collections::{BTreeMap, HashMap};
-use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::mpsc;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -102,6 +102,8 @@ pub struct InputSystem {
     events: Mutex<Option<EventSink>>,
     triggers: Mutex<Option<TriggerSink>>,
     record_hook: Mutex<Option<RecordHook>>,
+    /// Clients that want `button.pressed` events (e.g. Studio's Buttons tab).
+    press_listeners: AtomicUsize,
     me: std::sync::Weak<InputSystem>,
 }
 
@@ -137,6 +139,7 @@ impl InputSystem {
             recorder: Mutex::new(Recorder::default()),
             events: Mutex::new(None),
             triggers: Mutex::new(None),
+            press_listeners: AtomicUsize::new(0),
             record_hook: Mutex::new(None),
             me: me.clone(),
         });
@@ -164,6 +167,27 @@ impl InputSystem {
     /// Called with `true`/`false` when recording starts/stops (to install the keyboard hook).
     pub fn set_record_hook(&self, f: impl Fn(bool) + Send + Sync + 'static) {
         *lock(&self.record_hook) = Some(Box::new(f));
+    }
+
+    /// Starts reporting physical presses as `button.pressed` events (counted: call
+    /// `remove_press_listener` once for each call). Nothing is sent while the count is 0.
+    pub fn add_press_listener(&self) {
+        self.press_listeners.fetch_add(1, Ordering::Relaxed);
+    }
+
+    pub fn remove_press_listener(&self) {
+        let mut n = self.press_listeners.load(Ordering::Relaxed);
+        while n > 0 {
+            match self.press_listeners.compare_exchange_weak(
+                n,
+                n - 1,
+                Ordering::Relaxed,
+                Ordering::Relaxed,
+            ) {
+                Ok(_) => return,
+                Err(actual) => n = actual,
+            }
+        }
     }
 
     fn emit(&self, v: serde_json::Value) {
@@ -200,6 +224,11 @@ impl InputSystem {
     /// A physical button went down/up. Returns `true` if the event must be swallowed.
     /// Constant-time: never blocks on I/O (safe inside a low-level hook).
     pub fn on_button(&self, button: Button, down: bool) -> bool {
+        if self.press_listeners.load(Ordering::Relaxed) > 0 {
+            self.emit(
+                serde_json::json!({ "type": "button.pressed", "button": button, "down": down }),
+            );
+        }
         if self.paused.load(Ordering::Relaxed) {
             return false;
         }

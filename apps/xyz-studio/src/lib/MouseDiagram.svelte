@@ -7,6 +7,7 @@
   let {
     selected = null as ButtonId | null,
     bound = [] as string[],
+    pressed = [] as string[],
     layer = "standard" as "standard" | "hypershift",
     interactive = true,
     glow = { brightness: 100, effect: "static" } as { brightness: number; effect: string },
@@ -16,7 +17,7 @@
   const glowOpacity = $derived(glow.effect === "off" ? 0 : 0.15 + (glow.brightness / 100) * 0.85);
 
   function cls(b: ButtonId) {
-    return ["hot", selected === b && "sel", bound.includes(b) && "bound"].filter(Boolean).join(" ");
+    return ["hot", selected === b && "sel", bound.includes(b) && "bound", pressed.includes(b) && "down"].filter(Boolean).join(" ");
   }
   function key(e: KeyboardEvent, b: ButtonId) {
     if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onselect(b); }
@@ -92,6 +93,11 @@
   .hyper .hot.bound { fill: color-mix(in srgb, var(--hypershift) 20%, transparent); }
   .hot.sel { fill: color-mix(in srgb, var(--accent) 38%, transparent); stroke: var(--accent); stroke-width: 2.5; }
   .hyper .hot.sel { fill: color-mix(in srgb, var(--hypershift) 40%, transparent); stroke: var(--hypershift); }
+  /* Physically pressed right now: brighter than "selected", with a glow. */
+  .hot.down { fill: color-mix(in srgb, var(--accent) 70%, transparent); stroke: var(--accent); stroke-width: 3;
+    filter: drop-shadow(0 0 8px var(--accent)); transition: none; }
+  .hyper .hot.down { fill: color-mix(in srgb, var(--hypershift) 70%, transparent); stroke: var(--hypershift);
+    filter: drop-shadow(0 0 8px var(--hypershift)); }
   .hot:focus-visible { outline: none; stroke: var(--accent); stroke-width: 3; }
   .led, .wheel-led { transition: opacity .4s; pointer-events: none; }
   .breathing { animation: breathe 3.2s ease-in-out infinite; }

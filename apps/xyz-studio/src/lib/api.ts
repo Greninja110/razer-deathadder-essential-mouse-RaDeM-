@@ -57,6 +57,16 @@ export async function getText(path: string): Promise<string> {
   return res.text();
 }
 
+let filters: string[] = [];
+let liveWs: WebSocket | null = null;
+
+/** Which events the stream delivers (`[]` = all except opt-in ones such as `button.pressed`).
+ *  Kept across reconnects. */
+export function setEventFilters(next: string[]) {
+  filters = next;
+  if (liveWs?.readyState === WebSocket.OPEN) liveWs.send(JSON.stringify({ subscribe: filters }));
+}
+
 /** Live events. Reconnects with backoff; `onState(false)` when the engine goes away. */
 export function events(onEvent: (e: any) => void, onState: (up: boolean) => void): () => void {
   let ws: WebSocket | null = null;
@@ -66,7 +76,12 @@ export function events(onEvent: (e: any) => void, onState: (up: boolean) => void
     if (stopped) return;
     if (inTauri) await discover().catch(() => {});
     ws = new WebSocket(`${base.replace("http", "ws")}/v1/events?token=${encodeURIComponent(token)}`);
-    ws.onopen = () => { delay = 500; onState(true); };
+    liveWs = ws;
+    ws.onopen = () => {
+      delay = 500;
+      if (filters.length) ws?.send(JSON.stringify({ subscribe: filters }));
+      onState(true);
+    };
     ws.onmessage = (m) => { try { onEvent(JSON.parse(m.data)); } catch { /* ignore */ } };
     ws.onclose = () => {
       onState(false);
