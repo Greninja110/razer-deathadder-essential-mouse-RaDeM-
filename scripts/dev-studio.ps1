@@ -22,7 +22,8 @@ Pop-Location
 
 if ($installed) {
   Write-Host "Stopping the installed engine..." -ForegroundColor Cyan
-  & $installed --quit | Out-Null
+  # (Start-Process -Wait: the installed engine has no console, so `&` wouldn't wait)
+  Start-Process -FilePath $installed -ArgumentList '--quit' -Wait -WindowStyle Hidden
 }
 
 Write-Host "Starting the debug engine (dev origin allowed)..." -ForegroundColor Cyan
@@ -37,8 +38,8 @@ try {
 } finally {
   Pop-Location
   Write-Host "Stopping the debug engine..." -ForegroundColor Cyan
-  & $debugEngine --quit | Out-Null
-  if (-not $eng.HasExited) { Start-Sleep -Seconds 2 }
+  Start-Process -FilePath $debugEngine -ArgumentList '--quit' -Wait -WindowStyle Hidden
+  $eng.WaitForExit(5000) | Out-Null
   Write-Host "Starting the installed engine again..." -ForegroundColor Cyan
   schtasks.exe /Run /TN "\$slug\Engine" | Out-Null
   if ($LASTEXITCODE -ne 0 -and $installed) { Start-Process -FilePath $installed }
