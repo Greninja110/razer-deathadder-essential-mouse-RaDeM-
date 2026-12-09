@@ -22,7 +22,7 @@ Expect every line to say PASS.
 ## 2. Studio tour (M5 #1–14)
 Open **xyz** from the Start menu. The welcome dialog appears once. Then go through M5's table.
 M5 #1 ("engine not running") comes **last** in this step: stop the engine with `xyz.exe shutdown`
-from `%LOCALAPPDATA%\Programs\xyz`, check the screen, then press Start engine.
+from `%LOCALAPPDATA%\xyz`, check the screen, then press Start engine.
 
 ## 3. Remapping and macros, now elevated (M4 #1–9)
 Use Studio's Buttons and Macros tabs instead of the `raw` commands in M4.md.
