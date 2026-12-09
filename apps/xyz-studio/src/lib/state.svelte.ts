@@ -1,5 +1,5 @@
 // The one shared state of Studio, kept in sync with the engine through the event stream.
-import { ApiError, discover, events, get, put } from "./api";
+import { ApiError, discover, events, get, inTauri, put } from "./api";
 import { applyTheme, type Theme } from "./theme";
 import { t } from "./i18n";
 
@@ -81,7 +81,8 @@ export async function loadAll() {
   await loadThemes();
   get("/v1/update").then((u) => (app.update = u)).catch(() => {});
   get("/v1/health").then((h) => (app.name = h.name)).catch(() => {});
-  app.welcome = !localStorage.getItem(WELCOMED);
+  // In a plain browser (development), only show it when asked for with ?welcome.
+  app.welcome = !localStorage.getItem(WELCOMED) && (inTauri || location.search.includes("welcome"));
 }
 
 /** Saves a profile, offering Undo with the previous version. */

@@ -8,6 +8,7 @@ use xyz_api::{serve, ApiState};
 use xyz_core::anticheat::AntiCheatSet;
 use xyz_core::profile::{Effect, Profile, Stage, ZoneLighting};
 use xyz_core::settings::{AppLink, Settings};
+use xyz_engine::input::{FakeInjector, InputSystem};
 use xyz_engine::{runtime, Engine, Input, MemPersist, Snapshot};
 use xyz_proto::device_def::builtin_devices;
 use xyz_proto::mock::MockMouse;
@@ -153,7 +154,24 @@ async fn main() {
     seed_stats(&store);
     let stats = Arc::new(StatsService::new(store, true));
 
+    // Input system over a fake injector (nothing reaches the real PC). For UI work,
+    // XYZ_MOCK_HOLD=back,middle keeps those buttons "pressed" (button.pressed events).
+    let e2 = handle.clone();
+    let input = InputSystem::new(Box::new(FakeInjector::default()), move |i| e2.input_async(i));
+    if let Ok(list) = std::env::var("XYZ_MOCK_HOLD") {
+        let input = input.clone();
+        std::thread::spawn(move || loop {
+            for name in list.split(',') {
+                if let Ok(b) = serde_json::from_value(serde_json::json!(name.trim())) {
+                    input.on_button(b, true);
+                }
+            }
+            std::thread::sleep(std::time::Duration::from_millis(300));
+        });
+    }
+
     let state = ApiState::new(handle, Arc::from(TOKEN))
+        .with_input(input)
         .with_data_dir(dir.clone())
         .with_stats(stats)
         .allow_origin("http://localhost:1420");

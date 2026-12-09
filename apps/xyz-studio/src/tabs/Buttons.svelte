@@ -124,6 +124,6 @@
   .list button:hover { background: var(--surface1); }
   .list button.sel { background: var(--surface2); }
   .list .set { color: var(--accent); }
-  .list button.down { background: color-mix(in srgb, var(--accent) 22%, transparent); box-shadow: inset 3px 0 0 var(--accent); }
+  .list button.down, .list button.sel.down { background: color-mix(in srgb, var(--accent) 30%, transparent); box-shadow: inset 4px 0 0 var(--accent); }
   @media (max-width: 1000px) { .bench { grid-template-columns: 1fr; } .subject { position: static; max-height: 380px; } }
 </style>

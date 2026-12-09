@@ -93,11 +93,12 @@
   .hyper .hot.bound { fill: color-mix(in srgb, var(--hypershift) 20%, transparent); }
   .hot.sel { fill: color-mix(in srgb, var(--accent) 38%, transparent); stroke: var(--accent); stroke-width: 2.5; }
   .hyper .hot.sel { fill: color-mix(in srgb, var(--hypershift) 40%, transparent); stroke: var(--hypershift); }
-  /* Physically pressed right now: brighter than "selected", with a glow. */
-  .hot.down { fill: color-mix(in srgb, var(--accent) 70%, transparent); stroke: var(--accent); stroke-width: 3;
-    filter: drop-shadow(0 0 8px var(--accent)); transition: none; }
-  .hyper .hot.down { fill: color-mix(in srgb, var(--hypershift) 70%, transparent); stroke: var(--hypershift);
-    filter: drop-shadow(0 0 8px var(--hypershift)); }
+  /* Physically pressed right now: solid colour and a halo, so it stands out even on a
+     button that is already selected (pale fill). */
+  .hot.down, .hot.sel.down { fill: var(--accent); stroke: var(--text); stroke-width: 2;
+    filter: drop-shadow(0 0 6px var(--accent)) drop-shadow(0 0 14px var(--accent)); transition: none; }
+  .hyper .hot.down, .hyper .hot.sel.down { fill: var(--hypershift); stroke: var(--text);
+    filter: drop-shadow(0 0 6px var(--hypershift)) drop-shadow(0 0 14px var(--hypershift)); }
   .hot:focus-visible { outline: none; stroke: var(--accent); stroke-width: 3; }
   .led, .wheel-led { transition: opacity .4s; pointer-events: none; }
   .breathing { animation: breathe 3.2s ease-in-out infinite; }
