@@ -4,7 +4,7 @@ This is the one session you asked for. Do it in order: later steps rely on earli
 The detailed tables are in `M2.md` … `M6.md`; this page says which rows to do, and when.
 Write the results (✔ / ✘ + a note) in the "Result" columns of those files, or just tell me.
 
-**You'll see 2 UAC prompts in total:** one when the installer starts, one when the uninstaller starts. (LAN needs none: the engine already runs elevated.)
+**You'll see 2 UAC prompts in total** if you install for everyone: one when installing, one when uninstalling. (LAN needs none: the engine already runs elevated.)
 
 ## 0. Before you start
 - Razer Synapse is already removed (done on 2026-12-08), so there's nothing to close.
@@ -12,7 +12,7 @@ Write the results (✔ / ✘ + a note) in the "Result" columns of those files, o
 
 ## 1. Install (M6 #1–5)
 Run `D:\razer-replacement\target\release\bundle\nsis\xyz_0.1.0_x64-setup.exe`
-(SmartScreen: More info → Run anyway). **Accept the UAC prompt** at the start, and keep the default folder `C:\Program Files\xyz`.
+(SmartScreen: More info → Run anyway). Choose **"Install for anyone using this computer"**, accept the UAC prompt, and keep the default folder `C:\Program Files\xyz`.
 Then, in PowerShell:
 ```
 powershell -ExecutionPolicy Bypass -File D:\razer-replacement\scripts\verify-install.ps1

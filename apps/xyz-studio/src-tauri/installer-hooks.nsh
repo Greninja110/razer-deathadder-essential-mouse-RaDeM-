@@ -9,9 +9,10 @@
 !macroend
 
 !macro NSIS_HOOK_POSTINSTALL
-  ; The installer is already elevated (all-users install), so this adds no prompt:
-  ; registers the logon task that runs the engine elevated (so remaps work in admin
-  ; windows) and starts it. If that fails, the engine is started directly.
+  ; Registers the logon task that runs the engine elevated (so remaps work in admin
+  ; windows) and starts it. "For anyone" installs are already elevated, so no prompt;
+  ; "only for me" installs show one UAC prompt here. If declined, the engine is
+  ; started directly without admin rights.
   ExecShellWait "runas" "$INSTDIR\${BRAND_SLUG}-engine.exe" "--install" SW_HIDE
   nsExec::Exec 'schtasks.exe /Query /TN "\${BRAND_SLUG}\Engine"'
   Pop $0
@@ -20,8 +21,9 @@
 !macroend
 
 !macro NSIS_HOOK_PREUNINSTALL
-  ; Stop the engine and remove the logon task and firewall rule (the uninstaller is
-  ; elevated). The --quit fallback makes sure the engine's files can be deleted.
+  ; Stop the engine and remove the logon task and firewall rule (needs admin: no extra
+  ; prompt for an all-users uninstall, one for a just-me uninstall). The --quit
+  ; fallback makes sure the engine's files can be deleted even if that is declined.
   ExecShellWait "runas" "$INSTDIR\${BRAND_SLUG}-engine.exe" "--uninstall" SW_HIDE
   nsExec::Exec '"$INSTDIR\${BRAND_SLUG}-engine.exe" --quit'
 !macroend

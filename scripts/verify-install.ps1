@@ -10,7 +10,8 @@ function Check($name, [bool]$pass, $detail = '') {
 
 Write-Host "`n$Slug installation check`n"
 
-$dir = Join-Path $env:ProgramFiles $Slug
+$dir = @((Join-Path $env:ProgramFiles $Slug), (Join-Path $env:LOCALAPPDATA $Slug)) | Where-Object { Test-Path (Join-Path $_ "$Slug-engine.exe") } | Select-Object -First 1
+if (-not $dir) { $dir = Join-Path $env:ProgramFiles $Slug }
 Check 'installed files' ((Test-Path "$dir\$Slug-engine.exe") -and (Test-Path "$dir\$Slug.exe")) $dir
 
 $task = schtasks.exe /Query /TN "\$Slug\Engine" /XML 2>$null
