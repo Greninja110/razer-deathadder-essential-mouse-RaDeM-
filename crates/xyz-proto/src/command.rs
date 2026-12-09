@@ -78,13 +78,40 @@ pub enum Effect {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Command {
     GetFirmware,
-    SetDpi { x: u16, y: u16 },
+    SetDpi {
+        x: u16,
+        y: u16,
+    },
     GetDpi,
     SetPollRate(PollRate),
     GetPollRate,
-    SetBrightness { led: Led, value: u8 },
-    GetBrightness { led: Led },
-    SetEffect { led: Led, effect: Effect },
+    SetBrightness {
+        led: Led,
+        value: u8,
+    },
+    GetBrightness {
+        led: Led,
+    },
+    SetEffect {
+        led: Led,
+        effect: Effect,
+    },
+    /// Reads a button's onboard assignment (class 0x02, id 0x8C).
+    GetButton {
+        profile: u8,
+        button: u8,
+        hypershift: bool,
+    },
+    /// Writes a button's onboard assignment (class 0x02, id 0x0C). `function` 0x01 =
+    /// mouse button (`data[0]` = button code), 0x02 = key, 0x00 = off.
+    SetButton {
+        profile: u8,
+        button: u8,
+        hypershift: bool,
+        function: u8,
+        size: u8,
+        data: [u8; 5],
+    },
 }
 
 impl Command {
@@ -105,6 +132,43 @@ impl Command {
                 Report::new(t, 0x0F, 0x04, &[VARSTORE, led.0, value])
             }
             Command::GetBrightness { led } => Report::new(t, 0x0F, 0x84, &[VARSTORE, led.0, 0]),
+            Command::GetButton {
+                profile,
+                button,
+                hypershift,
+            } => Report::new(
+                t,
+                0x02,
+                0x8C,
+                &[profile, button, hypershift as u8, 0, 0, 0, 0, 0, 0, 0],
+            ),
+            Command::SetButton {
+                profile,
+                button,
+                hypershift,
+                function,
+                size,
+                data,
+            } => {
+                let [d0, d1, d2, d3, d4] = data;
+                Report::new(
+                    t,
+                    0x02,
+                    0x0C,
+                    &[
+                        profile,
+                        button,
+                        hypershift as u8,
+                        function,
+                        size,
+                        d0,
+                        d1,
+                        d2,
+                        d3,
+                        d4,
+                    ],
+                )
+            }
             Command::SetEffect { led, effect } => match effect {
                 Effect::Off => Report::new(t, 0x0F, 0x02, &[VARSTORE, led.0, 0x00, 0, 0, 0]),
                 Effect::Static([r, g, b]) => {

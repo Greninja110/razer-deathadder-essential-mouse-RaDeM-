@@ -1,4 +1,6 @@
 //! xyz-probe: read-only by default. `--write` also tests DPI/lighting writes and restores them.
+//! `--read-buttons` lists onboard button assignments; `--reset-buttons` restores the
+//! wheel click and side buttons to plain mouse buttons (writes to the mouse).
 use std::{thread, time::Duration};
 use xyz_proto::command::{Command, Effect, Led, PollRate, Protocol};
 use xyz_proto::report::{ProtoError, Reply};
@@ -144,6 +146,76 @@ fn main() {
         txn_default: txn,
         txn_firmware: 0xFF,
     };
+    // Onboard button assignments (class 0x02). Factory: function 0x01 (mouse button)
+    // with the button's own code. Ids: 1 left, 2 right, 3 middle, 4 back, 5 forward,
+    // 9/10 wheel up/down.
+    const BUTTONS: [(u8, &str); 7] = [
+        (1, "left"),
+        (2, "right"),
+        (3, "middle"),
+        (4, "back"),
+        (5, "forward"),
+        (9, "wheelUp"),
+        (10, "wheelDown"),
+    ];
+    let read_buttons = |t: &mut dyn Transport| {
+        for profile in [0u8, 1] {
+            for hs in [false, true] {
+                for (id, name) in BUTTONS {
+                    let cmd = Command::GetButton {
+                        profile,
+                        button: id,
+                        hypershift: hs,
+                    };
+                    match exchange(t, cmd, &p) {
+                        Ok(r) => {
+                            let a = r.args();
+                            let fact = a.get(3) == Some(&1) && a.get(5) == Some(&id);
+                            println!(
+                                "OK   profile={profile} layer={} {name:<9} fn={:02X} size={:02X} data={}{}",
+                                if hs { "hyper" } else { "std  " },
+                                a.get(3).copied().unwrap_or(0),
+                                a.get(4).copied().unwrap_or(0),
+                                hex(&a[5.min(a.len())..10.min(a.len())]),
+                                if fact { "  (factory)" } else { "" }
+                            );
+                        }
+                        Err(e) => println!(
+                            "--   profile={profile} layer={} {name:<9} {e}",
+                            if hs { "hyper" } else { "std  " }
+                        ),
+                    }
+                }
+            }
+        }
+    };
+    if args.iter().any(|a| a == "--read-buttons") {
+        println!("\n== Onboard button assignments (read-only) ==");
+        read_buttons(&mut t);
+        return;
+    }
+    if args.iter().any(|a| a == "--reset-buttons") {
+        println!("\n== Resetting middle/back/forward to plain mouse buttons (standard layer) ==");
+        for profile in [0u8, 1] {
+            for (id, name) in [(3u8, "middle"), (4, "back"), (5, "forward")] {
+                let cmd = Command::SetButton {
+                    profile,
+                    button: id,
+                    hypershift: false,
+                    function: 0x01,
+                    size: 0x01,
+                    data: [id, 0, 0, 0, 0],
+                };
+                match exchange(&mut t, cmd, &p) {
+                    Ok(_) => println!("OK   profile={profile} {name}"),
+                    Err(e) => println!("--   profile={profile} {name}: {e}"),
+                }
+            }
+        }
+        println!("\n== Read back ==");
+        read_buttons(&mut t);
+        return;
+    }
     if args.iter().any(|a| a == "--scan-leds") {
         println!("\n== LED id scan (GetBrightness, read-only) ==");
         for led in 0x00u8..=0x1F {
