@@ -28,7 +28,7 @@ need only a small JSON file: see [adding a device](docs/adding-a-device.md).
 
 ## Install
 1. Download the installer from Releases and run it.
-2. Windows asks once for admin rights. This registers a sign-in task that starts the engine with the rights it needs, so remaps also work in admin windows, without a UAC prompt at every boot. If you decline, it still works, but not inside admin windows.
+2. Windows asks once for admin rights. xyz installs for all users in `C:\Program Files\xyz` and registers a sign-in task that starts the engine with the rights it needs, so remaps also work in admin windows, without a UAC prompt at every boot. Studio itself always runs without admin rights.
 3. Close Razer Synapse first, or uninstall it. Two programs talking to the mouse at once fight each other.
 
 The installer is **not code-signed** yet, so Windows SmartScreen may say "Windows protected your PC".

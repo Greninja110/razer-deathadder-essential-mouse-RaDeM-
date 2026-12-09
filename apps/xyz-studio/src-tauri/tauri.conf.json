@@ -42,7 +42,7 @@
     },
     "windows": {
       "nsis": {
-        "installMode": "currentUser",
+        "installMode": "perMachine",
         "displayLanguageSelector": false,
         "installerHooks": "./installer-hooks.nsh"
       }
