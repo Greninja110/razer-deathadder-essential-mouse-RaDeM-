@@ -1,0 +1,29 @@
+[package]
+name = "radem-api"
+description = "Local HTTP + WebSocket API for the engine"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+radem-brand = { workspace = true }
+radem-core = { workspace = true }
+radem-engine = { workspace = true }
+radem-proto = { workspace = true }
+radem-stats = { workspace = true }
+axum = { version = "0.8", default-features = false, features = ["http1", "json", "query", "tokio", "ws"] }
+tokio = { version = "1", features = ["rt", "net", "sync", "macros", "time"] }
+futures-util = { version = "0.3", default-features = false, features = ["sink", "std"] }
+serde = { workspace = true }
+serde_json = { workspace = true }
+tracing = { workspace = true }
+thiserror = { workspace = true }
+getrandom = "0.3"
+notify = { version = "8", default-features = false }
+schemars = { workspace = true }
+
+[dev-dependencies]
+reqwest = { version = "0.12", default-features = false, features = ["json"] }
+tokio-tungstenite = "0.26"
+tokio = { version = "1", features = ["rt-multi-thread", "macros"] }

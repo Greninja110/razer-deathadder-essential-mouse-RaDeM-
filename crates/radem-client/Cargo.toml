@@ -1,0 +1,21 @@
+[package]
+name = "radem-client"
+description = "Small blocking client for the local API (used by the CLI)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+radem-brand = { workspace = true }
+radem-core = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+ureq = { version = "3", default-features = false, features = ["json"] }
+tungstenite = { version = "0.26", default-features = false, features = ["handshake"] }
+
+[dev-dependencies]
+radem-api = { workspace = true }
+radem-engine = { workspace = true }
+radem-proto = { workspace = true }
+tokio = { version = "1", features = ["rt-multi-thread", "net", "macros"] }

@@ -48,5 +48,5 @@
     }
   },
   "image": "deathadder",
-  "notes": "Verified with xyz-probe on 2026-12-08 (firmware v1.0, plain Windows HID drivers). Any txn id (3F/1F/FF) is accepted; scroll LED absent (GetBrightness 0x01 -> failure). DPI accepts any value 100-6400. Logo and scroll-wheel LEDs share LED id 0x04 (only id answering in 0x00-0x1F scan); user confirms both glow together."
+  "notes": "Verified with radem-probe on 2026-12-08 (firmware v1.0, plain Windows HID drivers). Any txn id (3F/1F/FF) is accepted; scroll LED absent (GetBrightness 0x01 -> failure). DPI accepts any value 100-6400. Logo and scroll-wheel LEDs share LED id 0x04 (only id answering in 0x00-0x1F scan); user confirms both glow together."
 }

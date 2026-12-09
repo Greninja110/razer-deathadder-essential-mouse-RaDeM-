@@ -65,7 +65,7 @@ pub fn bin_toml(text: &str, bin: &str) -> String {
     }
 }
 
-/// apps/xyz-studio/src-tauri/tauri.conf.json.
+/// apps/radem-studio/src-tauri/tauri.conf.json.
 pub fn tauri_conf(text: &str, b: &Brand) -> String {
     let mut t = json_string(text, "productName", &b.name);
     t = json_string(&t, "mainBinaryName", &format!("{}-studio", b.slug));
@@ -131,23 +131,23 @@ pub fn targets(b: &Brand) -> Vec<(&'static str, Transform)> {
     let (engine, cli) = (format!("{}-engine", b.slug), b.slug.clone());
     vec![
         (
-            "apps/xyz-engine/Cargo.toml",
+            "apps/radem-engine/Cargo.toml",
             Box::new(move |t| bin_toml(t, &engine)),
         ),
         (
-            "apps/xyz-cli/Cargo.toml",
+            "apps/radem-cli/Cargo.toml",
             Box::new(move |t| bin_toml(t, &cli)),
         ),
         (
-            "apps/xyz-studio/src-tauri/tauri.conf.json",
+            "apps/radem-studio/src-tauri/tauri.conf.json",
             Box::new(move |t| tauri_conf(t, &b1)),
         ),
         (
-            "apps/xyz-studio/src-tauri/installer-hooks.nsh",
+            "apps/radem-studio/src-tauri/installer-hooks.nsh",
             Box::new(move |t| nsis_hooks(t, &b2)),
         ),
         (
-            "apps/xyz-studio/index.html",
+            "apps/radem-studio/index.html",
             Box::new(move |t| index_html(t, &b3)),
         ),
         ("README.md", Box::new(move |t| readme(t, &b4))),
@@ -219,24 +219,24 @@ mod tests {
     #[test]
     fn bin_names_follow_the_slug_and_nothing_else_changes() {
         let t =
-            "[package]\nname = \"xyz-cli\"\n\n[[bin]]\nname = \"xyz\"\npath = \"src/main.rs\"\n";
+            "[package]\nname = \"radem-cli\"\n\n[[bin]]\nname = \"radem\"\npath = \"src/main.rs\"\n";
         assert_eq!(
             bin_toml(t, "acme"),
-            "[package]\nname = \"xyz-cli\"\n\n[[bin]]\nname = \"acme\"\npath = \"src/main.rs\"\n"
+            "[package]\nname = \"radem-cli\"\n\n[[bin]]\nname = \"acme\"\npath = \"src/main.rs\"\n"
         );
     }
 
     #[test]
     fn tauri_conf_gets_name_binary_identifier_title_and_resources() {
         let t = r#"{
-  "productName": "xyz",
-  "mainBinaryName": "xyz-studio",
-  "identifier": "com.xyz.app",
-  "app": { "windows": [ { "title": "xyz" } ] },
+  "productName": "radem",
+  "mainBinaryName": "radem-studio",
+  "identifier": "com.radem.app",
+  "app": { "windows": [ { "title": "radem" } ] },
   "bundle": {
     "resources": {
-      "../../../target/release/xyz-engine.exe": "xyz-engine.exe",
-      "../../../target/release/xyz.exe": "xyz.exe"
+      "../../../target/release/radem-engine.exe": "radem-engine.exe",
+      "../../../target/release/radem.exe": "radem.exe"
     }
   }
 }
@@ -248,21 +248,21 @@ mod tests {
         assert!(r.contains(r#""title": "Acme Mouse""#));
         assert!(r.contains(r#""../../../target/release/acme-engine.exe": "acme-engine.exe","#));
         assert!(r.contains("\"../../../target/release/acme.exe\": \"acme.exe\"\n"));
-        assert!(!r.contains("xyz"));
+        assert!(!r.contains("radem"));
     }
 
     #[test]
     fn nsis_html_and_readme() {
         assert_eq!(
-            nsis_hooks("; c\n!define BRAND_SLUG \"xyz\"\n!macro A\n", &acme()),
+            nsis_hooks("; c\n!define BRAND_SLUG \"radem\"\n!macro A\n", &acme()),
             "; c\n!define BRAND_SLUG \"acme\"\n!macro A\n"
         );
         assert_eq!(
-            index_html("<head>\n    <title>xyz</title>\n", &acme()),
+            index_html("<head>\n    <title>radem</title>\n", &acme()),
             "<head>\n    <title>Acme Mouse</title>\n"
         );
         assert_eq!(
-            readme("# xyz\n\nText # not a title\n", &acme()),
+            readme("# radem\n\nText # not a title\n", &acme()),
             "# Acme Mouse\n\nText # not a title\n"
         );
     }
@@ -270,7 +270,7 @@ mod tests {
     #[test]
     fn applying_twice_changes_nothing() {
         let b = acme();
-        let t = "[[bin]]\nname = \"xyz\"\n";
+        let t = "[[bin]]\nname = \"radem\"\n";
         let once = bin_toml(t, &b.slug);
         assert_eq!(bin_toml(&once, &b.slug), once);
     }

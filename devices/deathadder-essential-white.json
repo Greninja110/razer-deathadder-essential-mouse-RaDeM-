@@ -19,5 +19,5 @@
     "txn": { "default": "0x3F", "firmware": "0xFF" }
   },
   "image": "deathadder",
-  "notes": "Untested. Built from OpenRazer's documented support for this PID; please run xyz-probe and report."
+  "notes": "Untested. Built from OpenRazer's documented support for this PID; please run radem-probe and report."
 }

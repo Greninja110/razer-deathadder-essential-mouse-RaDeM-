@@ -1,0 +1,27 @@
+[package]
+name = "radem-engine"
+description = "The background engine: state, device sync, watchers, persistence"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+radem-proto = { workspace = true, features = ["hid"] }
+hidapi = { workspace = true }
+radem-core = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+tracing = { workspace = true }
+
+[target.'cfg(windows)'.dependencies]
+windows = { version = "0.61", features = [
+  "Win32_Foundation", "Win32_System_LibraryLoader", "Win32_System_Power", "Win32_System_SystemInformation",
+  "Win32_System_SystemServices", "Win32_System_Threading", "Win32_UI_Accessibility",
+  "Win32_UI_Input_KeyboardAndMouse", "Win32_UI_WindowsAndMessaging", "Win32_Security", "Win32_Graphics_Gdi",
+  "Win32_UI_Input", "Win32_UI_Shell", "Win32_System_Shutdown", "Win32_Networking_WinHttp",
+] }
+
+[dev-dependencies]
+tempfile = "3"

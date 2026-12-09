@@ -17,14 +17,14 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: apps/xyz-studio/package-lock.json
+          cache-dependency-path: apps/radem-studio/package-lock.json
       # Studio's Rust crate embeds the built frontend, so build it before clippy/tests.
       - run: npm ci
-        working-directory: apps/xyz-studio
+        working-directory: apps/radem-studio
       - run: npx svelte-check --tsconfig ./tsconfig.json --fail-on-warnings
-        working-directory: apps/xyz-studio
+        working-directory: apps/radem-studio
       - run: npm run build
-        working-directory: apps/xyz-studio
+        working-directory: apps/radem-studio
       - run: cargo clippy --workspace --all-targets -- -D warnings
       - run: cargo test --workspace
 
@@ -43,10 +43,10 @@ jobs:
         with:
           node-version: 22
       - run: npm ci
-        working-directory: apps/xyz-studio
+        working-directory: apps/radem-studio
       - run: cargo install tauri-cli --version "^2" --locked
       - run: cargo tauri build
-        working-directory: apps/xyz-studio
+        working-directory: apps/radem-studio
       - uses: softprops/action-gh-release@v2
         with:
           draft: true

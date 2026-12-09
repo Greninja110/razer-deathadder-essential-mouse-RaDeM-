@@ -9,14 +9,14 @@
    Usage (PowerShell in D:\razer-replacement):  .\scripts\dev-studio.ps1 #>
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-$slug = 'xyz'
+$slug = 'radem'
 $installed = @("$env:ProgramFiles\$slug\$slug-engine.exe", "$env:LOCALAPPDATA\$slug\$slug-engine.exe") |
   Where-Object { Test-Path $_ } | Select-Object -First 1
 $debugEngine = Join-Path $root "target\debug\$slug-engine.exe"
 
 Write-Host "Building the debug engine..." -ForegroundColor Cyan
 Push-Location $root
-cargo build -p xyz-engine-app
+cargo build -p radem-engine-app
 if ($LASTEXITCODE -ne 0) { Pop-Location; throw "engine build failed" }
 Pop-Location
 
@@ -27,13 +27,13 @@ if ($installed) {
 }
 
 Write-Host "Starting the debug engine (dev origin allowed)..." -ForegroundColor Cyan
-$env:XYZ_DEV_ORIGIN = 'http://localhost:1420'
+$env:RADEM_DEV_ORIGIN = 'http://localhost:1420'
 $eng = Start-Process -FilePath $debugEngine -PassThru
 Start-Sleep -Seconds 2
 
 try {
   Write-Host "Starting Studio in dev mode (close its window to finish)..." -ForegroundColor Cyan
-  Push-Location (Join-Path $root 'apps\xyz-studio')
+  Push-Location (Join-Path $root 'apps\radem-studio')
   npm run tauri dev
 } finally {
   Pop-Location

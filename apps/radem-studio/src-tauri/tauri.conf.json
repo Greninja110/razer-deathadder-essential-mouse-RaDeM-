@@ -1,0 +1,54 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "RaDeM",
+  "mainBinaryName": "radem-studio",
+  "version": "0.1.0",
+  "identifier": "io.github.greninja110.radem",
+  "build": {
+    "frontendDist": "../dist",
+    "devUrl": "http://localhost:1420",
+    "beforeDevCommand": "npm run dev",
+    "beforeBuildCommand": "npm run build && cargo build --release -p radem-engine-app -p radem-cli"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "RaDeM",
+        "width": 1180,
+        "height": 760,
+        "minWidth": 940,
+        "minHeight": 620,
+        "center": true
+      }
+    ],
+    "security": {
+      "csp": "default-src 'self'; connect-src 'self' ipc: http://ipc.localhost http://127.0.0.1:* ws://127.0.0.1:*; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": [
+      "nsis"
+    ],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.ico"
+    ],
+    "resources": {
+      "../../../target/release/radem-engine.exe": "radem-engine.exe",
+      "../../../target/release/radem.exe": "radem.exe"
+    },
+    "windows": {
+      "nsis": {
+        "installMode": "both",
+        "displayLanguageSelector": false,
+        "installerHooks": "./installer-hooks.nsh"
+      }
+    },
+    "publisher": "radem contributors",
+    "shortDescription": "Lightweight, open-source settings for Razer mice",
+    "copyright": "MIT License"
+  }
+}

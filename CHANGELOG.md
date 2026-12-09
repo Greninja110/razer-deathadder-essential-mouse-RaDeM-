@@ -13,6 +13,6 @@ versions follow [SemVer](https://semver.org/).
 - Macros: recording, step editor, four playback modes; panic combo Ctrl+Alt+Pause.
 - Per-app profiles, and an anti-cheat guard that pauses injected input in competitive games.
 - Local usage statistics (SQLite), with export.
-- Local HTTP + WebSocket API with token auth, optional LAN access, OpenAPI docs, JSON Schemas; `xyz` CLI.
+- Local HTTP + WebSocket API with token auth, optional LAN access, OpenAPI docs, JSON Schemas; `radem` CLI.
 - Studio desktop app: seven tabs, themes with a colour editor, first-run welcome, update notice.
 - NSIS installer: elevated sign-in task (one UAC prompt); the uninstaller keeps your data by default.

@@ -1,0 +1,12 @@
+[package]
+name = "radem-probe"
+description = "Hardware probe: discovers Razer interfaces and verifies protocol parameters"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+radem-proto = { workspace = true, features = ["hid"] }
+radem-brand = { workspace = true }
+hidapi = { workspace = true }

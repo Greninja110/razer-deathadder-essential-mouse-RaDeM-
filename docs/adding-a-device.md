@@ -7,9 +7,9 @@ rates, the lighting zones (LED ids) and the transaction id. All of that lives in
 ## 1. Find out what your mouse supports
 Close Synapse (it would fight over the device), then build and run the probe. It is **read-only** unless you pass `--write`:
 ```
-cargo run -p xyz-probe --release              # lists Razer interfaces, firmware, serial, DPI, polling rate
-cargo run -p xyz-probe --release -- --scan-leds   # which LED ids answer (0x00–0x1F)
-cargo run -p xyz-probe --release -- --write       # also tests DPI and lighting writes, then restores them
+cargo run -p radem-probe --release              # lists Razer interfaces, firmware, serial, DPI, polling rate
+cargo run -p radem-probe --release -- --scan-leds   # which LED ids answer (0x00–0x1F)
+cargo run -p radem-probe --release -- --write       # also tests DPI and lighting writes, then restores them
 ```
 Note:
 - the PID
@@ -39,7 +39,7 @@ Copy `devices/deathadder-essential-2021.json` to `devices/<your-mouse>.json` and
 The schema is in `schemas/device.schema.json`, so editors such as VS Code will autocomplete and validate the file.
 
 ## 3. Register it and test
-Add your file to the `BUILTIN` list in `crates/xyz-proto/src/device_def.rs` (one `include_str!` line), then:
+Add your file to the `BUILTIN` list in `crates/radem-proto/src/device_def.rs` (one `include_str!` line), then:
 ```
 cargo test --workspace
 ```

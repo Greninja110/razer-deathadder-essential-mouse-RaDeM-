@@ -11,8 +11,8 @@ Write the results (✔ / ✘ + a note) in the "Result" columns of those files, o
 - Have Notepad and Task Manager handy.
 
 ## 1. Install (M6 #1–5)
-Run `D:\razer-replacement\target\release\bundle\nsis\xyz_0.1.0_x64-setup.exe`
-(SmartScreen: More info → Run anyway). Choose **"Install for anyone using this computer"**, accept the UAC prompt, and keep the default folder `C:\Program Files\xyz`.
+Run `D:\razer-replacement\target\release\bundle\nsis\radem_0.1.0_x64-setup.exe`
+(SmartScreen: More info → Run anyway). Choose **"Install for anyone using this computer"**, accept the UAC prompt, and keep the default folder `C:\Program Files\radem`.
 Then, in PowerShell:
 ```
 powershell -ExecutionPolicy Bypass -File D:\razer-replacement\scripts\verify-install.ps1
@@ -20,9 +20,9 @@ powershell -ExecutionPolicy Bypass -File D:\razer-replacement\scripts\verify-ins
 Expect every line to say PASS.
 
 ## 2. Studio tour (M5 #1–14)
-Open **xyz** from the Start menu. The welcome dialog appears once. Then go through M5's table.
-M5 #1 ("engine not running") comes **last** in this step: stop the engine with `xyz.exe shutdown`
-from `C:\Program Files\xyz`, check the screen, then press Start engine.
+Open **radem** from the Start menu. The welcome dialog appears once. Then go through M5's table.
+M5 #1 ("engine not running") comes **last** in this step: stop the engine with `radem.exe shutdown`
+from `C:\Program Files\radem`, check the screen, then press Start engine.
 
 ## 3. Remapping and macros, now elevated (M4 #1–9)
 Use Studio's Buttons and Macros tabs instead of the `raw` commands in M4.md.
@@ -39,7 +39,7 @@ Use your own profiles instead of the `target\testdata` ones. Rows to do:
 - **memory:** under 10–15 MB in Task Manager → Details
 
 ## 5. API and LAN (M3)
-- `xyz.exe status`, `xyz.exe dpi 800`, then `xyz.exe dpi 1600`.
+- `radem.exe status`, `radem.exe dpi 800`, then `radem.exe dpi 1600`.
 - Open `http://127.0.0.1:29821/docs` in a browser: the reference loads.
 - **Optional LAN** (needs the engine elevated, which it is now): Studio → Settings → API → "Allow devices on my network".
   - `verify-install.ps1` should now report the firewall rule as present
@@ -58,4 +58,4 @@ Run `verify-install.ps1` once more.
 ## 8. Tell me
 - Anything that said ✘, with the note.
 - Send your Razer Synapse screenshots if you want your old presets as profiles.
-- The engine log, if anything misbehaved: `xyz.exe logs`, or `%LOCALAPPDATA%\xyz\logs`.
+- The engine log, if anything misbehaved: `radem.exe logs`, or `%LOCALAPPDATA%\radem\logs`.

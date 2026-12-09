@@ -1,6 +1,6 @@
-# xyz — open-source lightweight replacement for Synapse, for Razer DeathAdder mice
+# radem — open-source lightweight replacement for Synapse, for Razer DeathAdder mice
 
-> **Plan v3**, final after the grilling sessions (2026-12-08). The name is **xyz** for now; change it in `brand.toml` (section 2).
+> **Plan v3**, final after the grilling sessions (2026-12-08). The name is **radem** for now; change it in `brand.toml` (section 2).
 > The name, logo and art avoid Razer's trademarks, and the mouse illustration is our own drawing.
 
 ---
@@ -9,7 +9,7 @@
 
 | Goal | Target |
 |---|---|
-| Processes when no window is open | **1** (`xyz-engine.exe`, headless, elevated, no webview, no tray) |
+| Processes when no window is open | **1** (`radem-engine.exe`, headless, elevated, no webview, no tray) |
 | Memory when no window is open | under 10 MB |
 | Control surface | **everything** through a local HTTP + WebSocket API (LAN opt-in); Studio is one client of it |
 | Features | profiles (DPI stages, polling rate, lighting, bindings), Hypershift, macros, per-app profiles, lighting auto-off, anti-cheat guard, usage stats, JSON themes |
@@ -79,7 +79,7 @@ Send/receive: send the feature report, wait about 600 µs, read the feature repo
 
 ```
                    ┌───────────────────────────────────────────────────────────────┐
-                   │          xyz-engine.exe   (elevated, headless, 1 process)       │
+                   │          radem-engine.exe   (elevated, headless, 1 process)       │
   USB HID  ◄──────►│  Device actor ── owns the mouse; serialises every HID command  │
   Raw Input ──────►│  Stats collector (sensor deltas, clicks, wheel) → stats.db     │
                    │  State store (single source of truth) ── persists JSON files   │
@@ -91,7 +91,7 @@ Send/receive: send the feature report, wait about 600 µs, read the feature repo
                    │  HTTP + WebSocket API (axum) 127.0.0.1:<port>  [+ LAN opt-in]  │
                    └──────────────▲───────────────────────────▲────────────────────┘
                         ┌─────────┴─────────┐       ┌──────────┴─────────────────┐
-                        │ xyz-studio.exe    │       │ xyz (CLI), curl, scripts,   │
+                        │ radem-studio.exe    │       │ radem (CLI), curl, scripts,   │
                         │ Tauri 2, NOT      │       │ phone / other PC (LAN),     │
                         │ elevated          │       │ Stream Deck, AutoHotkey …   │
                         └───────────────────┘       └────────────────────────────┘
@@ -102,18 +102,18 @@ Send/receive: send the feature report, wait about 600 µs, read the feature repo
 - **Actor model inside the engine.** One task owns the HID device and one store owns the state; everything else sends messages to them. This rules out races between, for example, the API changing DPI while a button press changes the stage.
 - **Two executables.** The engine is the only thing that stays running, and it has no webview. Studio (WebView2) exits completely when you close it. Studio runs **non-elevated**; if the engine isn't running, Studio starts it through its scheduled task, so there's no UAC prompt.
 - **No tray, no DPI popup, no global keyboard hotkeys in v1.** These are dropped, to be added only if you ask later.
-- **Windows-only in v1**, Windows 10 22H2 and Windows 11. `xyz-proto` and `xyz-core` have no Windows dependencies, so a Linux or macOS port would only need a new engine/input layer.
+- **Windows-only in v1**, Windows 10 22H2 and Windows 11. `radem-proto` and `radem-core` have no Windows dependencies, so a Linux or macOS port would only need a new engine/input layer.
 
 ### Branding: change the name in one place
 `brand.toml` at the repo root:
 ```toml
-name        = "xyz"          # display name (window titles, Start menu, API "server" header, README badge)
-slug        = "xyz"          # exe prefix, %APPDATA% folder, task name, firewall rule name
-identifier  = "com.xyz.app"  # Tauri bundle identifier
+name        = "radem"          # display name (window titles, Start menu, API "server" header, README badge)
+slug        = "radem"          # exe prefix, %APPDATA% folder, task name, firewall rule name
+identifier  = "com.radem.app"  # Tauri bundle identifier
 ```
-- `crates/xyz-brand`'s `build.rs` reads it and generates `pub const NAME/SLUG/IDENTIFIER`. **All runtime strings come from these constants.**
+- `crates/radem-brand`'s `build.rs` reads it and generates `pub const NAME/SLUG/IDENTIFIER`. **All runtime strings come from these constants.**
 - `cargo xtask rebrand` copies the values into the places that can't read them at runtime (bin names in `Cargo.toml`, `tauri.conf.json`, NSIS script, README). CI fails if they get out of sync (`cargo xtask rebrand --check`).
-- Below, crate and exe names use the current slug, `xyz`.
+- Below, crate and exe names use the current slug, `radem`.
 
 ### Cargo workspace
 ```
@@ -122,20 +122,20 @@ razer-replacement/
 ├─ Cargo.toml                     (workspace)
 ├─ xtask/                         rebrand, schema generation, packaging helpers
 ├─ crates/
-│  ├─ xyz-brand/    generated name constants
-│  ├─ xyz-proto/    report build/parse, CRC, device discovery, Transport trait (hidapi + mock),
+│  ├─ radem-brand/    generated name constants
+│  ├─ radem-proto/    report build/parse, CRC, device discovery, Transport trait (hidapi + mock),
 │  │                device-definition loader (devices/*.json)
-│  ├─ xyz-core/     domain model: Profile, Stage, Lighting, Binding, Action, Macro, Theme, Settings,
+│  ├─ radem-core/     domain model: Profile, Stage, Lighting, Binding, Action, Macro, Theme, Settings,
 │  │                AppLink, validation, defaults, migration, JSON Schemas (pure, no I/O)
-│  ├─ xyz-stats/    counters, hourly bucketing, SQLite store, queries, export
-│  ├─ xyz-engine/   actors, watchers, input hook, raw input, executor, macro runner, anti-cheat guard
-│  ├─ xyz-api/      axum router, auth, LAN/firewall, DTOs, OpenAPI (utoipa), WebSocket events
-│  └─ xyz-client/   typed Rust API client (CLI + Studio)
+│  ├─ radem-stats/    counters, hourly bucketing, SQLite store, queries, export
+│  ├─ radem-engine/   actors, watchers, input hook, raw input, executor, macro runner, anti-cheat guard
+│  ├─ radem-api/      axum router, auth, LAN/firewall, DTOs, OpenAPI (utoipa), WebSocket events
+│  └─ radem-client/   typed Rust API client (CLI + Studio)
 ├─ apps/
-│  ├─ xyz-engine/   main(): single instance, logging, start-up   → xyz-engine.exe
-│  ├─ xyz-studio/   Tauri 2 (src-tauri + ui/)                    → xyz-studio.exe
-│  ├─ xyz-cli/      `xyz dpi 1600`, `xyz profile use gaming` …   → xyz.exe
-│  └─ xyz-probe/    hardware verification / new-device helper    → xyz-probe.exe
+│  ├─ radem-engine/   main(): single instance, logging, start-up   → radem-engine.exe
+│  ├─ radem-studio/   Tauri 2 (src-tauri + ui/)                    → radem-studio.exe
+│  ├─ radem-cli/      `radem dpi 1600`, `radem profile use gaming` …   → radem.exe
+│  └─ radem-probe/    hardware verification / new-device helper    → radem-probe.exe
 ├─ devices/         built-in device definitions (*.json)
 ├─ themes/          built-in themes (*.json)
 ├─ anticheat/       built-in anti-cheat exe list (json)
@@ -151,7 +151,7 @@ razer-replacement/
 
 ## 3. Device definitions (general across Razer mice)
 
-Each supported mouse is one JSON file in the repo, `devices/<id>.json`. These files are built into the exe. You can also drop extra files into `%APPDATA%\xyz\devices\`, which are loaded at startup and override built-ins with the same PID. That lets anyone **try a new DeathAdder or Razer model without recompiling**, and a GitHub contribution is just "one JSON file + probe output".
+Each supported mouse is one JSON file in the repo, `devices/<id>.json`. These files are built into the exe. You can also drop extra files into `%APPDATA%\radem\devices\`, which are loaded at startup and override built-ins with the same PID. That lets anyone **try a new DeathAdder or Razer model without recompiling**, and a GitHub contribution is just "one JSON file + probe output".
 
 ```jsonc
 {
@@ -184,7 +184,7 @@ v1 ships `0x0098` as **tested**, and `0x006E` and `0x0071` as **experimental**, 
 ## 4. Data & files
 
 ```
-%APPDATA%\xyz\
+%APPDATA%\radem\
   settings.json          app settings (below)
   profiles\<id>.json     one file per profile  (shareable)
   macros\<id>.json       one file per macro    (shareable)
@@ -280,14 +280,14 @@ Rules for these files:
 
 ---
 
-## 6. Hardware layer (`xyz-proto`)
+## 6. Hardware layer (`radem-proto`)
 
 - `discover()`: lists VID `1532` HID devices, matches them to device definitions, finds the interface that accepts a 91-byte feature report, and returns `Device { def, path }`.
 - `Device::send(cmd)`: builds the report and CRC, `send_feature_report`, waits about 600 µs, `get_feature_report`, validates class/id/status, retries 5 times with 10 ms backoff. Errors are typed: `Disconnected`, `Busy`, `NotSupported`, `Timeout`, `Io`.
 - Typed API: `set_dpi`, `dpi`, `set_poll_rate`, `poll_rate`, `set_brightness`, `brightness`, `set_effect`, `firmware`. The device definition decides which command variant and transaction ID to use.
 - **Coalescing queue:** during a burst (such as a slider drag), only the latest value per (command, zone) is sent.
 - **`MockTransport`**: a simulated mouse with state and replies, used in tests.
-- **xyz-probe.exe:**
+- **radem-probe.exe:**
   - lists every Razer interface
   - reads firmware, DPI, polling rate and brightness
   - tries the possible transaction IDs
@@ -366,12 +366,12 @@ Rules for these files:
 
 ---
 
-## 9. API (`xyz-api`)
+## 9. API (`radem-api`)
 
 ### Transport & security
 - **Local:** always listens on `127.0.0.1:<port>`. The port (default **29821**, chosen outside WSL mirrored-networking's reserved range 44620–48715 and the Windows dynamic range 49152+) is set in Settings. A port change restarts the server live. If the new port is taken, the engine keeps the old port and returns an error.
 - **LAN (opt-in, off by default):** when enabled, the engine also listens on `0.0.0.0:<port>` and creates a Windows Firewall rule **for Private networks only**, which is removed when LAN is disabled. Plain HTTP in v1. No mDNS discovery (you type the PC's IP).
-- **Auth:** `Authorization: Bearer <token>` on every endpoint except `/v1/health`. LAN requests always need the token. `xyz token show|rotate`.
+- **Auth:** `Authorization: Bearer <token>` on every endpoint except `/v1/health`. LAN requests always need the token. `radem token show|rotate`.
 - **Browser protection:**
   - requests with an `Origin` header that isn't allowlisted are rejected
   - the `Host` header must be localhost, 127.0.0.1 or the machine's LAN IP or hostname (blocks DNS rebinding)
@@ -432,14 +432,14 @@ I'll work through **all milestones in order without stopping**. At the end of ea
 
 | # | Deliverable | Done when |
 |---|---|---|
-| **M0** | git init, `brand.toml`, workspace skeleton, CI; `xyz-probe.exe` (**Razer stays installed; no UAC**) | The probe confirms the interface, transaction IDs and DPI step; `devices/deathadder-essential-2021.json` is committed |
-| **M1** | `xyz-proto` + `xyz-core` (models, validation, schemas, migration, device loader) | Unit tests green; all protocol commands pass against the mock; the probe's read and write tests pass on your mouse |
+| **M0** | git init, `brand.toml`, workspace skeleton, CI; `radem-probe.exe` (**Razer stays installed; no UAC**) | The probe confirms the interface, transaction IDs and DPI step; `devices/deathadder-essential-2021.json` is committed |
+| **M1** | `radem-proto` + `radem-core` (models, validation, schemas, migration, device loader) | Unit tests green; all protocol commands pass against the mock; the probe's read and write tests pass on your mouse |
 | **M2** | Engine core: device actor, store and files, hotplug, sleep/resume, auto-off, elevated autostart task | Settings apply on boot, replug and wake; 1 process, under 10 MB |
-| **M3** | API + WebSocket + OpenAPI + token + LAN/firewall + `xyz` CLI | Every endpoint is covered by integration tests (mock device); curl and CLI work |
+| **M3** | API + WebSocket + OpenAPI + token + LAN/firewall + `radem` CLI | Every endpoint is covered by integration tests (mock device); curl and CLI work |
 | **M4** | Input: hook, executor, all actions, Hypershift, macros (record and play), panic, per-app profiles, anti-cheat guard; **stats** (raw input, SQLite) | Stress test: 10k clicks, no stuck keys; remaps work in admin windows; stats match a manual count |
 | **M5** | Studio GUI (`/frontend-design`) + theme system and editor | Every feature can be used from the GUI |
 | **M6** | Your Razer presets imported, NSIS installer and uninstaller (asks to keep data, default Keep), first-run flow, README, docs, update notice | Install, reboot, everything works; uninstall is clean |
-| **M7** | **Deploy (with you, UAC prompts):** ~~remove Razer completely~~ (done early, 2026-12-08, `scripts/uninstall-razer.ps1`); install xyz; elevated autostart task; LAN firewall rule; full manual test pass on plain drivers | Razer is gone (0 processes, no drivers); everything works elevated after a reboot |
+| **M7** | **Deploy (with you, UAC prompts):** ~~remove Razer completely~~ (done early, 2026-12-08, `scripts/uninstall-razer.ps1`); install radem; elevated autostart task; LAN firewall rule; full manual test pass on plain drivers | Razer is gone (0 processes, no drivers); everything works elevated after a reboot |
 
 **Build flow:** the code is at `D:\razer-replacement`. I build and test with the Windows toolchain through WSL interop (`cmd.exe /c cargo …`, cargo 1.100.0).
 

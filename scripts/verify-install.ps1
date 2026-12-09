@@ -1,6 +1,6 @@
 <# Read-only health check after installing (M7). Changes nothing.
    Usage:  powershell -ExecutionPolicy Bypass -File .\scripts\verify-install.ps1 #>
-param([string]$Slug = 'xyz')
+param([string]$Slug = 'radem')
 
 $ok = 0; $bad = 0
 function Check($name, [bool]$pass, $detail = '') {

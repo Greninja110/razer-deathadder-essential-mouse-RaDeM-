@@ -1,7 +1,10 @@
 /target/
 **/node_modules/
 **/dist/
-apps/xyz-studio/src-tauri/gen/
+apps/radem-studio/src-tauri/gen/
 *.log
 .env
 .claude/settings.local.json
+
+# Personal screenshots used to recreate Synapse presets
+presets-ss/

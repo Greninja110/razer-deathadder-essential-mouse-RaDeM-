@@ -2806,6 +2806,148 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "985ede7b27e96936c369ba18787c9178af0ef38d130792fc88e936242a7071c4"
 
 [[package]]
+name = "radem-api"
+version = "0.1.0"
+dependencies = [
+ "axum",
+ "futures-util",
+ "getrandom 0.3.4",
+ "notify",
+ "radem-brand",
+ "radem-core",
+ "radem-engine",
+ "radem-proto",
+ "radem-stats",
+ "reqwest 0.12.28",
+ "schemars 1.2.3",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+ "tokio",
+ "tokio-tungstenite 0.26.2",
+ "tracing",
+]
+
+[[package]]
+name = "radem-brand"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "toml 0.8.23",
+]
+
+[[package]]
+name = "radem-cli"
+version = "0.1.0"
+dependencies = [
+ "clap",
+ "radem-brand",
+ "radem-client",
+ "serde_json",
+]
+
+[[package]]
+name = "radem-client"
+version = "0.1.0"
+dependencies = [
+ "radem-api",
+ "radem-brand",
+ "radem-core",
+ "radem-engine",
+ "radem-proto",
+ "serde_json",
+ "thiserror 2.0.21",
+ "tokio",
+ "tungstenite 0.26.2",
+ "ureq",
+]
+
+[[package]]
+name = "radem-core"
+version = "0.1.0"
+dependencies = [
+ "radem-proto",
+ "schemars 1.2.3",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "radem-engine"
+version = "0.1.0"
+dependencies = [
+ "hidapi",
+ "radem-core",
+ "radem-proto",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tracing",
+ "windows 0.61.3",
+]
+
+[[package]]
+name = "radem-engine-app"
+version = "0.1.0"
+dependencies = [
+ "radem-api",
+ "radem-brand",
+ "radem-core",
+ "radem-engine",
+ "radem-proto",
+ "radem-stats",
+ "serde_json",
+ "tracing",
+ "tracing-appender",
+ "tracing-subscriber",
+ "windows 0.61.3",
+]
+
+[[package]]
+name = "radem-probe"
+version = "0.1.0"
+dependencies = [
+ "hidapi",
+ "radem-brand",
+ "radem-proto",
+]
+
+[[package]]
+name = "radem-proto"
+version = "0.1.0"
+dependencies = [
+ "hidapi",
+ "schemars 1.2.3",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "radem-stats"
+version = "0.1.0"
+dependencies = [
+ "rusqlite",
+ "serde",
+ "serde_json",
+ "thiserror 2.0.21",
+]
+
+[[package]]
+name = "radem-studio"
+version = "0.1.0"
+dependencies = [
+ "radem-brand",
+ "radem-core",
+ "serde",
+ "serde_json",
+ "tauri",
+ "tauri-build",
+]
+
+[[package]]
 name = "rand"
 version = "0.9.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -5087,148 +5229,6 @@ version = "0.1.0"
 dependencies = [
  "serde",
  "toml 0.8.23",
-]
-
-[[package]]
-name = "xyz-api"
-version = "0.1.0"
-dependencies = [
- "axum",
- "futures-util",
- "getrandom 0.3.4",
- "notify",
- "reqwest 0.12.28",
- "schemars 1.2.3",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "tokio",
- "tokio-tungstenite 0.26.2",
- "tracing",
- "xyz-brand",
- "xyz-core",
- "xyz-engine",
- "xyz-proto",
- "xyz-stats",
-]
-
-[[package]]
-name = "xyz-brand"
-version = "0.1.0"
-dependencies = [
- "serde",
- "toml 0.8.23",
-]
-
-[[package]]
-name = "xyz-cli"
-version = "0.1.0"
-dependencies = [
- "clap",
- "serde_json",
- "xyz-brand",
- "xyz-client",
-]
-
-[[package]]
-name = "xyz-client"
-version = "0.1.0"
-dependencies = [
- "serde_json",
- "thiserror 2.0.21",
- "tokio",
- "tungstenite 0.26.2",
- "ureq",
- "xyz-api",
- "xyz-brand",
- "xyz-core",
- "xyz-engine",
- "xyz-proto",
-]
-
-[[package]]
-name = "xyz-core"
-version = "0.1.0"
-dependencies = [
- "schemars 1.2.3",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "xyz-proto",
-]
-
-[[package]]
-name = "xyz-engine"
-version = "0.1.0"
-dependencies = [
- "hidapi",
- "serde",
- "serde_json",
- "tempfile",
- "thiserror 2.0.21",
- "tracing",
- "windows 0.61.3",
- "xyz-core",
- "xyz-proto",
-]
-
-[[package]]
-name = "xyz-engine-app"
-version = "0.1.0"
-dependencies = [
- "serde_json",
- "tracing",
- "tracing-appender",
- "tracing-subscriber",
- "windows 0.61.3",
- "xyz-api",
- "xyz-brand",
- "xyz-core",
- "xyz-engine",
- "xyz-proto",
- "xyz-stats",
-]
-
-[[package]]
-name = "xyz-probe"
-version = "0.1.0"
-dependencies = [
- "hidapi",
- "xyz-brand",
- "xyz-proto",
-]
-
-[[package]]
-name = "xyz-proto"
-version = "0.1.0"
-dependencies = [
- "hidapi",
- "schemars 1.2.3",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "xyz-stats"
-version = "0.1.0"
-dependencies = [
- "rusqlite",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
-]
-
-[[package]]
-name = "xyz-studio"
-version = "0.1.0"
-dependencies = [
- "serde",
- "serde_json",
- "tauri",
- "tauri-build",
- "xyz-brand",
- "xyz-core",
 ]
 
 [[package]]

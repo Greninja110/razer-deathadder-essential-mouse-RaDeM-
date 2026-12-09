@@ -2,9 +2,9 @@
 
 The engine serves an HTTP + WebSocket API. **Studio uses exactly this API**, so anything Studio can do, your scripts can do too.
 
-- **Address:** `http://127.0.0.1:29821`. The port can be changed in *Settings → API* or with `xyz api --port N`.
+- **Address:** `http://127.0.0.1:29821`. The port can be changed in *Settings → API* or with `radem api --port N`.
 - **Token:** every request except `/v1/health`, `/v1/openapi.json` and `/docs` needs the header
-  `Authorization: Bearer <token>`. The token is in `%APPDATA%\xyz\token`; `xyz token show` prints it and `xyz token rotate` replaces it.
+  `Authorization: Bearer <token>`. The token is in `%APPDATA%\radem\token`; `radem token show` prints it and `radem token rotate` replaces it.
 - **Reference:**
   - interactive docs: `http://127.0.0.1:29821/docs`
   - the machine-readable spec: `/v1/openapi.json`
@@ -17,7 +17,7 @@ The engine serves an HTTP + WebSocket API. **Studio uses exactly this API**, so 
 
 ## Examples (PowerShell)
 ```powershell
-$t = Get-Content "$env:APPDATA\xyz\token"
+$t = Get-Content "$env:APPDATA\radem\token"
 $h = @{ Authorization = "Bearer $t" }
 $api = "http://127.0.0.1:29821"
 
@@ -44,7 +44,7 @@ Connect a WebSocket to `ws://127.0.0.1:29821/v1/events?token=<token>`. To receiv
 - `error`
 - `button.pressed` (`{"button":"back","down":true}`): **opt-in**, sent only to clients that subscribe to it by name (`"button.pressed"` or `"button.*"`). The engine produces it only while such a client is connected.
 
-From a terminal: `xyz events dpi.* profile.*`.
+From a terminal: `radem events dpi.* profile.*`.
 
 ## Main endpoints
 | Area | Endpoints |

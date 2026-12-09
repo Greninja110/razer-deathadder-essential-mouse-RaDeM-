@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "comment": "Games with kernel/strict anti-cheat. While one is focused, xyz pauses remaps, macros and input-injecting API actions. Community-maintained: send a PR to add or fix entries.",
+  "comment": "Games with kernel/strict anti-cheat. While one is focused, radem pauses remaps, macros and input-injecting API actions. Community-maintained: send a PR to add or fix entries.",
   "entries": [
     { "exe": "VALORANT-Win64-Shipping.exe", "name": "VALORANT", "system": "Riot Vanguard" },
     { "exe": "League of Legends.exe", "name": "League of Legends", "system": "Riot Vanguard" },
